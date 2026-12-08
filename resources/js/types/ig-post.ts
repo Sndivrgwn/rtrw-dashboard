@@ -38,6 +38,7 @@ export type IgPostItem = {
     scheduled_at: string | null;
     published_at: string | null;
     instagram_url: string | null;
+    carousel_data: Record<string, unknown> | null;
     copywriter_id: number | null;
     designer_id: number | null;
     created_by: number;

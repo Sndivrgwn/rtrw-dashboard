@@ -7,12 +7,25 @@ use App\Enums\IgPostPillar;
 use App\Enums\IgPostStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreIntegrationIgPostRequest extends FormRequest
 {
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $raw = $this->input('carousel_data');
+
+        if (is_string($raw) && $raw !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                $this->merge(['carousel_data' => $decoded]);
+            }
+        }
     }
 
     /**
@@ -30,8 +43,25 @@ class StoreIntegrationIgPostRequest extends FormRequest
             'pillar' => ['nullable', Rule::enum(IgPostPillar::class)],
             'status' => ['nullable', Rule::enum(IgPostStatus::class)],
             'scheduled_at' => ['nullable', 'date'],
-            'slides' => ['required', 'array', 'min:1', 'max:10'],
+            'carousel_data' => ['nullable', 'array', 'required_without:slides'],
+            'slides' => ['nullable', 'array', 'required_without:carousel_data', 'max:10'],
             'slides.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ];
+    }
+
+    /**
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $data = $this->input('carousel_data');
+
+                if (is_array($data) && isset($data['slides']) && (! is_array($data['slides']) || count($data['slides']) > 10)) {
+                    $validator->errors()->add('carousel_data.slides', 'Maksimal 10 slide di dalam carousel_data.');
+                }
+            },
         ];
     }
 }

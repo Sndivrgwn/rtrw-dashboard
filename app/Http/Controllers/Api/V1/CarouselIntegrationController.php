@@ -9,6 +9,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreIntegrationIgPostMediaRequest;
 use App\Http\Requests\Api\StoreIntegrationIgPostRequest;
+use App\Http\Requests\Api\UpdateIntegrationCarouselDataRequest;
 use App\Http\Resources\IgPostIntegrationResource;
 use App\Models\IgPost;
 use App\Models\User;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Storage;
 class CarouselIntegrationController extends Controller
 {
     /**
-     * List non-published IG posts so Carousel Maker can attach slides to an existing post.
+     * List non-published IG posts so Carousel Maker can attach or load an existing post.
      */
     public function index(): AnonymousResourceCollection
     {
@@ -38,13 +39,25 @@ class CarouselIntegrationController extends Controller
     }
 
     /**
-     * Create a new IG post along with exported carousel slides.
+     * Fetch a single IG post including its editable carousel_data JSON and slides.
+     */
+    public function show(IgPost $igPost): IgPostIntegrationResource
+    {
+        $igPost->load('media');
+
+        return new IgPostIntegrationResource($igPost);
+    }
+
+    /**
+     * Create a new IG post along with exported carousel slides and/or editable carousel_data JSON.
      */
     public function store(StoreIntegrationIgPostRequest $request): JsonResponse
     {
         $validated = $request->validated();
         /** @var list<UploadedFile> $slides */
         $slides = $request->file('slides', []);
+        /** @var array<string, mixed>|null $carouselData */
+        $carouselData = $validated['carousel_data'] ?? null;
 
         $defaultCreatorId = User::query()
             ->where('role', UserRole::Admin)
@@ -52,16 +65,21 @@ class CarouselIntegrationController extends Controller
 
         abort_if($defaultCreatorId === null, 422, 'No internal studio user exists to own the created post.');
 
+        $captionFromJson = is_array($carouselData) && isset($carouselData['caption']) && is_string($carouselData['caption'])
+            ? $carouselData['caption']
+            : null;
+
         /** @var IgPost $post */
-        $post = DB::transaction(function () use ($validated, $slides, $defaultCreatorId): IgPost {
+        $post = DB::transaction(function () use ($validated, $slides, $carouselData, $captionFromJson, $defaultCreatorId): IgPost {
             $post = IgPost::query()->create([
                 'title' => $validated['title'],
-                'caption' => $validated['caption'] ?? null,
+                'caption' => $validated['caption'] ?? $captionFromJson,
                 'hashtags' => $validated['hashtags'] ?? null,
                 'format' => $validated['format'] ?? IgPostFormat::Carousel->value,
                 'pillar' => $validated['pillar'] ?? IgPostPillar::Education->value,
                 'status' => $validated['status'] ?? IgPostStatus::Draft->value,
                 'scheduled_at' => $validated['scheduled_at'] ?? null,
+                'carousel_data' => $carouselData,
                 'created_by' => $defaultCreatorId,
             ]);
 
@@ -85,23 +103,68 @@ class CarouselIntegrationController extends Controller
         $post->load('media');
 
         return (new IgPostIntegrationResource($post))
-            ->additional(['message' => 'IG post and carousel slides created successfully.'])
+            ->additional(['message' => 'IG post created successfully.'])
             ->response()
             ->setStatusCode(201);
     }
 
     /**
-     * Attach (or replace) carousel slides on an existing IG post.
+     * Save editable carousel_data JSON on an existing IG post (draft save without image render).
+     */
+    public function updateCarouselData(UpdateIntegrationCarouselDataRequest $request, IgPost $igPost): JsonResponse
+    {
+        /** @var array<string, mixed> $carouselData */
+        $carouselData = $request->validated('carousel_data');
+        $payload = ['carousel_data' => $carouselData];
+
+        if ($request->boolean('sync_meta')) {
+            if (isset($carouselData['title']) && is_string($carouselData['title']) && $carouselData['title'] !== '') {
+                $payload['title'] = mb_substr($carouselData['title'], 0, 255);
+            }
+
+            if (isset($carouselData['caption']) && is_string($carouselData['caption'])) {
+                $payload['caption'] = mb_substr($carouselData['caption'], 0, 2200);
+            }
+        }
+
+        $igPost->update($payload);
+        $igPost->load('media');
+
+        return (new IgPostIntegrationResource($igPost))
+            ->additional(['message' => 'Carousel JSON saved successfully.'])
+            ->response()
+            ->setStatusCode(200);
+    }
+
+    /**
+     * Attach (or replace) carousel slides on an existing IG post, optionally saving carousel_data JSON too.
      */
     public function storeMedia(StoreIntegrationIgPostMediaRequest $request, IgPost $igPost): JsonResponse
     {
         /** @var list<UploadedFile> $slides */
         $slides = $request->file('slides', []);
         $replace = $request->boolean('replace');
-
         $disk = (string) config('filesystems.media_disk', 'public');
+        /** @var array<string, mixed>|null $carouselData */
+        $carouselData = $request->validated('carousel_data');
 
-        DB::transaction(function () use ($igPost, $slides, $replace, $disk): void {
+        DB::transaction(function () use ($igPost, $slides, $replace, $disk, $carouselData, $request): void {
+            if ($carouselData !== null) {
+                $postUpdate = ['carousel_data' => $carouselData];
+
+                if ($request->boolean('sync_meta')) {
+                    if (isset($carouselData['title']) && is_string($carouselData['title']) && $carouselData['title'] !== '') {
+                        $postUpdate['title'] = mb_substr($carouselData['title'], 0, 255);
+                    }
+
+                    if (isset($carouselData['caption']) && is_string($carouselData['caption'])) {
+                        $postUpdate['caption'] = mb_substr($carouselData['caption'], 0, 2200);
+                    }
+                }
+
+                $igPost->update($postUpdate);
+            }
+
             if ($replace) {
                 $existing = $igPost->media()->get();
                 foreach ($existing as $media) {

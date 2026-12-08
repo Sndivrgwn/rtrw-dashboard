@@ -28,6 +28,8 @@ class IgPostIntegrationResource extends JsonResource
             'pillar' => $this->pillar->value,
             'status' => $this->status->value,
             'scheduled_at' => $this->scheduled_at?->toIso8601String(),
+            'has_carousel_data' => $this->carousel_data !== null,
+            'carousel_data' => $this->carousel_data,
             'slides_count' => $this->whenLoaded('media', fn () => $this->media->count(), $this->media_count ?? 0),
             'slides' => $this->whenLoaded('media', fn () => $this->media->map(
                 fn (IgPostMedia $media): array => [

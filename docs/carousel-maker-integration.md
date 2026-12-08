@@ -1,27 +1,28 @@
-# IG Carousel Maker — Integration API Documentation
+# IG Carousel Maker — Two-Way Integration API Documentation
 
-Panduan integrasi antara aplikasi **IG Carousel Maker** dan **RTRw Studio Internal Web Dashboard** (Opsi 1: Push API v1 + Deep Link).
+Panduan integrasi **Two-Way Sync (Pull & Push JSON + Slides)** antara aplikasi **IG Carousel Maker** (DB-less) dan **RTRw Studio Internal Web Dashboard** (Neon PostgreSQL).
 
 ---
 
-## 1. Alur Kerja (Workflow)
+## 1. Alur Kerja (Round-Trip Edit)
 
 1. **Setup sekali oleh Super Admin:**
    - Buka Dashboard → **Team & Studio Settings** → tab **Webhooks & Integrations**.
    - Klik **Generate API Token** lalu salin token (`rtrw_...`).
-   - (Opsional) Isi **IG Carousel Maker URL** (contoh: `https://carousel.rtrwstudio.com` atau `http://localhost:5174`) agar tombol **Open in Carousel Maker** muncul di setiap detail jadwal IG.
-2. **Desain & Export di IG Carousel Maker:**
-   - Designer membuka Carousel Maker (langsung, atau lewat tombol **Open in Carousel Maker** dari Dashboard).
-   - Setelah slide selesai, klik **Send to RTRw Dashboard**.
-   - Carousel Maker mengirim gambar slide (`PNG` / `JPG` / `WebP`, maks. 10 slide) ke endpoint API Dashboard.
-3. **Otomatis muncul di IG Scheduler:**
-   - Slide langsung tersimpan di `ig_post_media` sesuai urutan pengiriman, siap di-preview, di-reorder, atau di-download `.ZIP` dari Dashboard.
+   - Isi **IG Carousel Maker URL** (contoh: `https://carousel.rtrwstudio.com`) agar tombol **Open / Edit in Carousel Maker** muncul di setiap detail jadwal IG.
+2. **Pull (Dashboard → Carousel Maker):**
+   - Klik **Open / Edit in Carousel Maker** di Dashboard → membuka `?post_id=12&title=...&pillar=...`.
+   - Carousel Maker memanggil `GET /api/v1/integrations/ig-posts/12`.
+   - Jika `data.carousel_data` tidak `null`, Carousel Maker langsung mengimpor JSON tersebut ke editor!
+3. **Push (Carousel Maker → Dashboard):**
+   - **Save Draft JSON (cepat, tanpa render gambar):** kirim JSON ke `PUT /api/v1/integrations/ig-posts/{id}/carousel-data`.
+   - **Export & Push Slides + JSON:** kirim `slides[]` (PNG/WebP) + `carousel_data` (JSON string) sekaligus ke `POST /api/v1/integrations/ig-posts/{id}/media` (`replace=1`) atau `POST /api/v1/integrations/ig-posts`.
 
 ---
 
 ## 2. Autentikasi & Rate Limit
 
-Setiap request ke `/api/v1/integrations/*` **wajib** menyertakan salah satu header berikut:
+Sertakan salah satu header berikut di setiap request `/api/v1/integrations/*`:
 
 ```http
 Authorization: Bearer rtrw_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
@@ -34,112 +35,116 @@ X-Studio-Token: rtrw_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 - **Rate limit:** `60 request / menit`.
-- **Format respons:** Selalu JSON (`Accept: application/json`).
-- **CORS:** Semua path `api/*` menerima request lintas origin dari web app Carousel Maker secara default di Laravel.
+- **Header wajib:** `Accept: application/json`.
 
 ---
 
-## 3. Deep Link dari Dashboard ke Carousel Maker
+## 3. Referensi Endpoint API
 
-Jika **IG Carousel Maker URL** sudah diisi di Studio Settings, tombol **Open in Carousel Maker** di `IgPostDrawer` akan membuka URL dengan query parameter berikut:
+Base URL: `https://<domain-dashboard>/api/v1/integrations`
 
-```text
-https://carousel.rtrwstudio.com?post_id=12&title=Devlog%20%2312&pillar=devlog&format=carousel
-```
-
-| Parameter | Contoh | Keterangan |
-| :--- | :--- | :--- |
-| `post_id` | `12` | ID jadwal IG di Dashboard. Jika ada, Carousel Maker langsung push ke `POST /ig-posts/{post_id}/media`. |
-| `title` | `Devlog #12` | Judul topik konten dari Dashboard. |
-| `pillar` | `devlog` | Salah satu dari: `devlog`, `portfolio`, `education`, `studio`. |
-| `format` | `carousel` | Salah satu dari: `single`, `carousel`, `reels`, `story`. |
-
----
-
-## 4. Referensi Endpoint API
-
-Base URL (sesuaikan dengan domain Dashboard):
-
-```text
-https://dashboard.rtrwstudio.com/api/v1/integrations
-```
-
-### 4.1. Ambil Daftar Jadwal IG Aktif (untuk Dropdown Tujuan)
+### 3.1. Daftar Jadwal IG Aktif (Dropdown Tujuan)
 
 `GET /api/v1/integrations/ig-posts`
 
-Mengembalikan maksimal 50 jadwal IG yang belum berstatus `published` agar designer bisa memilih jadwal tujuan jika membuka Carousel Maker tanpa `post_id`.
+Mengembalikan maksimal 50 jadwal IG yang belum `published`, termasuk flag `has_carousel_data: true/false`.
+
+---
+
+### 3.2. Ambil Detail Post + Editable JSON (Pull untuk Auto-Import)
+
+`GET /api/v1/integrations/ig-posts/{igPost}`
 
 **Contoh Respons (`200 OK`):**
 
 ```json
 {
-  "data": [
-    {
-      "id": 12,
-      "title": "Devlog #12: Sistem Combat 2D di The 7 (Godot 4)",
-      "caption": "Minggu ini tim RTRw Studio merombak state machine...",
-      "hashtags": "#the7game #godot4 #rtrwstudio",
-      "format": "carousel",
-      "pillar": "devlog",
-      "status": "scheduled",
-      "scheduled_at": "2026-12-10T12:00:00+00:00",
-      "slides_count": 0,
-      "dashboard_url": "https://dashboard.rtrwstudio.com/ig-scheduler",
-      "created_at": "2026-12-08T01:00:00+00:00",
-      "updated_at": "2026-12-08T01:00:00+00:00"
-    }
-  ]
-}
-```
-
----
-
-### 4.2. Buat Jadwal IG Baru Sekaligus Upload Slide
-
-`POST /api/v1/integrations/ig-posts`
-
-**Content-Type:** `multipart/form-data`
-
-| Field | Tipe | Wajib | Default / Validasi |
-| :--- | :--- | :--- | :--- |
-| `title` | `string` | Ya | Maks. 255 karakter |
-| `slides[]` | `file[]` | Ya | 1–10 gambar (`jpg`, `jpeg`, `png`, `webp`), maks. 10MB/file |
-| `caption` | `string` | Tidak | Maks. 2.200 karakter |
-| `hashtags` | `string` | Tidak | Maks. 1.000 karakter |
-| `format` | `string` | Tidak | Default `carousel` (`single`, `carousel`, `reels`, `story`) |
-| `pillar` | `string` | Tidak | Default `education` (`devlog`, `portfolio`, `education`, `studio`) |
-| `status` | `string` | Tidak | Default `draft` (`idea`, `draft`, `review`, `scheduled`, `published`) |
-| `scheduled_at` | `datetime` | Tidak | Format ISO 8601, misal `2026-12-12T19:00:00+07:00` |
-
-**Contoh Respons (`201 Created`):**
-
-```json
-{
   "data": {
-    "id": 15,
-    "title": "5 Tips Optimasi Sprite 2D di Godot",
+    "id": 12,
+    "title": "Integer Scaling & Pixel Art Tajam",
+    "caption": "Kenapa sprite pixel art sering terlihat buram di layar ponsel?...",
     "format": "carousel",
     "pillar": "education",
     "status": "draft",
-    "slides_count": 3,
+    "has_carousel_data": true,
+    "carousel_data": {
+      "title": "Integer Scaling & Pixel Art Tajam",
+      "caption": "...",
+      "captionOptions": [
+        { "label": "Edukasi", "text": "..." },
+        { "label": "Singkat", "text": "..." }
+      ],
+      "slides": [
+        {
+          "id": "slide-va-1796701570297-1",
+          "name": "01-hook",
+          "theme": "dark",
+          "role": "cover",
+          "layoutConfig": { "mode": "flex-col", "gap": 32 },
+          "elements": []
+        }
+      ]
+    },
+    "slides_count": 5,
     "slides": [
       {
         "id": 41,
-        "file_name": "slide-01.png",
+        "file_name": "01-hook.png",
         "sort_order": 0,
-        "url": "https://dashboard.rtrwstudio.com/storage/ig-posts/15/..."
+        "url": "https://.../01-hook.png"
       }
-    ],
-    "dashboard_url": "https://dashboard.rtrwstudio.com/ig-scheduler"
-  },
-  "message": "IG post and carousel slides created successfully."
+    ]
+  }
 }
 ```
 
 ---
 
-### 4.3. Lampirkan / Timpa Slide pada Jadwal IG yang Sudah Ada
+### 3.3. Simpan Draft JSON Tanpa Render Gambar (Cloud Save)
+
+`PUT /api/v1/integrations/ig-posts/{igPost}/carousel-data`
+
+**Content-Type:** `application/json`
+
+```json
+{
+  "sync_meta": true,
+  "carousel_data": {
+    "title": "Integer Scaling & Pixel Art Tajam",
+    "caption": "Kenapa sprite pixel art sering terlihat buram...",
+    "captionOptions": [],
+    "slides": [
+      { "id": "slide-1", "name": "01-hook", "elements": [] }
+    ]
+  }
+}
+```
+
+- `carousel_data` (**wajib**, object/JSON string dengan minimal 1–10 item di `carousel_data.slides`).
+- `sync_meta` (opsional, boolean): jika `true`, `title` dan `caption` di Dashboard otomatis diperbarui mengikuti `carousel_data.title` & `carousel_data.caption`.
+
+---
+
+### 3.4. Buat Jadwal IG Baru (+ JSON dan/atau Slides)
+
+`POST /api/v1/integrations/ig-posts`
+
+Mendukung `multipart/form-data` (untuk upload `slides[]` + `carousel_data` JSON string) **atau** `application/json` (untuk simpan draft `carousel_data` saja tanpa slide gambar).
+
+| Field | Tipe | Wajib | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `title` | `string` | Ya | Maks. 255 karakter |
+| `carousel_data` | `object` / `json string` | Wajib jika `slides[]` kosong | Template JSON utuh dari Carousel Maker |
+| `slides[]` | `file[]` | Wajib jika `carousel_data` kosong | 1–10 gambar (`jpg`, `jpeg`, `png`, `webp`), maks. 10MB/file |
+| `caption` | `string` | Tidak | Jika kosong, otomatis fallback ke `carousel_data.caption` |
+| `hashtags` | `string` | Tidak | Maks. 1.000 karakter |
+| `format` | `string` | Tidak | Default `carousel` |
+| `pillar` | `string` | Tidak | Default `education` (`devlog`, `portfolio`, `education`, `studio`) |
+| `status` | `string` | Tidak | Default `draft` |
+
+---
+
+### 3.5. Upload / Timpa Slide + Simpan JSON pada Jadwal yang Sudah Ada
 
 `POST /api/v1/integrations/ig-posts/{igPost}/media`
 
@@ -147,67 +152,106 @@ Mengembalikan maksimal 50 jadwal IG yang belum berstatus `published` agar design
 
 | Field | Tipe | Wajib | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `slides[]` | `file[]` | Ya | 1–10 gambar (`jpg`, `jpeg`, `png`, `webp`), maks. 10MB/file |
-| `replace` | `boolean` (`1`/`0`) | Tidak | Default `0` (append). Isi `1` / `true` untuk menghapus slide lama dan menggantinya dengan hasil export terbaru. |
-
-**Contoh Respons (`200 OK`):** Mengembalikan objek `data` yang sama dengan daftar `slides` terbaru dan `message: "Carousel slides uploaded successfully."`.
+| `slides[]` | `file[]` | Ya | 1–10 gambar hasil render Carousel Maker |
+| `replace` | `1` / `0` | Tidak | Isi `1` untuk menghapus slide lama dan mengganti dengan hasil export terbaru |
+| `carousel_data` | `json string` | Tidak | JSON terbaru dari editor agar desain tetap sinkron di Dashboard |
+| `sync_meta` | `1` / `0` | Tidak | Jika `1`, ikut sinkronkan `title` & `caption` dari `carousel_data` |
 
 ---
 
-## 5. Contoh Kode Integrasi (JavaScript / TypeScript)
+## 4. Contoh Kode Integrasi (TypeScript / React)
 
-### 5.1. Membaca Deep Link di IG Carousel Maker
-
-```ts
-const params = new URLSearchParams(window.location.search);
-const targetPostId = params.get('post_id'); // e.g. "12" atau null
-const initialTitle = params.get('title') ?? '';
-const initialPillar = params.get('pillar') ?? 'education';
-```
-
-### 5.2. Mengirim Slide dari Canvas / Blob ke RTRw Dashboard
+### 4.1. Auto-Load JSON saat Dibuka dari Dashboard (`?post_id=...`)
 
 ```ts
 const DASHBOARD_API = import.meta.env.VITE_RTRW_DASHBOARD_API;
-// contoh: "https://dashboard.rtrwstudio.com/api/v1/integrations"
 const STUDIO_TOKEN = import.meta.env.VITE_RTRW_STUDIO_TOKEN;
 
-export async function pushCarouselToDashboard(options: {
-    postId?: number | string | null;
-    title: string;
-    caption?: string;
-    hashtags?: string;
-    pillar?: 'devlog' | 'portfolio' | 'education' | 'studio';
+export async function loadCarouselFromDashboard(postId: string | number) {
+    const res = await fetch(`${DASHBOARD_API}/ig-posts/${postId}`, {
+        headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${STUDIO_TOKEN}`,
+        },
+    });
+
+    if (!res.ok) {
+        throw new Error(`Gagal memuat post #${postId} (${res.status})`);
+    }
+
+    const { data } = await res.json();
+    return data; // data.carousel_data bisa langsung masuk ke fungsi importJson()
+}
+```
+
+### 4.2. Save Draft JSON (Cepat, Tanpa Render PNG)
+
+```ts
+export async function saveDraftJsonToDashboard(
+    postId: string | number,
+    carouselJson: Record<string, unknown>,
+) {
+    const res = await fetch(
+        `${DASHBOARD_API}/ig-posts/${postId}/carousel-data`,
+        {
+            method: 'PUT',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${STUDIO_TOKEN}`,
+            },
+            body: JSON.stringify({
+                sync_meta: true,
+                carousel_data: carouselJson,
+            }),
+        },
+    );
+
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message ?? `Gagal menyimpan draft (${res.status})`);
+    }
+
+    return res.json();
+}
+```
+
+### 4.3. Export Slides PNG + Simpan JSON Sekaligus
+
+```ts
+export async function pushSlidesAndJsonToDashboard(options: {
+    postId?: string | number | null;
+    carouselJson: { title: string; caption?: string; slides: unknown[] };
     slideBlobs: Blob[];
-    replaceExisting?: boolean;
+    pillar?: 'devlog' | 'portfolio' | 'education' | 'studio';
 }) {
     const formData = new FormData();
+    formData.append('carousel_data', JSON.stringify(options.carouselJson));
+    formData.append('sync_meta', '1');
 
     options.slideBlobs.forEach((blob, index) => {
-        const slideNumber = String(index + 1).padStart(2, '0');
+        const num = String(index + 1).padStart(2, '0');
         formData.append(
             'slides[]',
-            new File([blob], `slide-${slideNumber}.png`, { type: 'image/png' }),
+            new File([blob], `slide-${num}.png`, { type: 'image/png' }),
         );
     });
 
-    const isAttachMode = Boolean(options.postId);
-    const endpoint = isAttachMode
+    const isExisting = Boolean(options.postId);
+    const endpoint = isExisting
         ? `${DASHBOARD_API}/ig-posts/${options.postId}/media`
         : `${DASHBOARD_API}/ig-posts`;
 
-    if (isAttachMode) {
-        formData.append('replace', options.replaceExisting ? '1' : '0');
+    if (isExisting) {
+        formData.append('replace', '1');
     } else {
-        formData.append('title', options.title);
-        if (options.caption) formData.append('caption', options.caption);
-        if (options.hashtags) formData.append('hashtags', options.hashtags);
+        formData.append('title', options.carouselJson.title);
         if (options.pillar) formData.append('pillar', options.pillar);
         formData.append('format', 'carousel');
         formData.append('status', 'draft');
     }
 
-    const response = await fetch(endpoint, {
+    const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
             Accept: 'application/json',
@@ -216,34 +260,11 @@ export async function pushCarouselToDashboard(options: {
         body: formData,
     });
 
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? `Upload gagal (${response.status})`);
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message ?? `Upload gagal (${res.status})`);
     }
 
-    return response.json();
+    return res.json();
 }
 ```
-
-### 5.3. Uji Cepat via cURL
-
-```bash
-curl -X POST "http://127.0.0.1:8000/api/v1/integrations/ig-posts" \
-  -H "Accept: application/json" \
-  -H "Authorization: Bearer rtrw_YOUR_TOKEN_HERE" \
-  -F "title=Test Carousel dari CLI" \
-  -F "pillar=devlog" \
-  -F "slides[]=@./slide-01.png" \
-  -F "slides[]=@./slide-02.png"
-```
-
----
-
-## 6. Kode Error Umum
-
-| Status | Penyebab | Solusi |
-| :--- | :--- | :--- |
-| `401 Unauthorized` | Token tidak dikirim atau salah | Pastikan header `Authorization: Bearer <token>` atau `X-Studio-Token` sesuai dengan token di **Team → Webhooks & Integrations**. |
-| `422 Unprocessable Entity` | Validasi gagal (misal > 10 slide, bukan gambar, atau `title` kosong) | Cek field `errors` pada JSON respons. Gunakan `replace=1` saat menimpa slide lama. |
-| `404 Not Found` | `post_id` tidak ditemukan di Dashboard | Ambil ulang daftar post dari `GET /api/v1/integrations/ig-posts`. |
-| `503 Service Unavailable` | Super Admin belum men-generate API token | Klik **Generate API Token** di Dashboard → Team → Webhooks & Integrations. |

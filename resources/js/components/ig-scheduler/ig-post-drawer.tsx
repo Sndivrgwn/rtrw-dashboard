@@ -1,5 +1,11 @@
 import { router, useForm } from '@inertiajs/react';
-import { Check, Copy, ExternalLink, Trash2 } from 'lucide-react';
+import {
+    Check,
+    Copy,
+    ExternalLink,
+    FileJson,
+    Trash2,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -215,6 +221,28 @@ export function IgPostDrawer({
                 onSuccess: () => onOpenChange(false),
             });
         }
+    };
+
+    const handleDownloadCarouselJson = () => {
+        if (!post?.carousel_data) {
+            return;
+        }
+
+        const blob = new Blob([JSON.stringify(post.carousel_data, null, 2)], {
+            type: 'application/json',
+        });
+        const url = URL.createObjectURL(blob);
+        const slug =
+            post.title
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/(^-|-$)/g, '') || `ig-post-${post.id}`;
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${slug}-carousel.json`;
+        link.click();
+        URL.revokeObjectURL(url);
     };
 
     const handleDelete = () => {
@@ -522,34 +550,60 @@ export function IgPostDrawer({
 
                         <Separator />
 
-                        {/* Deep Link to External IG Carousel Maker */}
-                        {post && carouselMakerUrl && (
-                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-4 py-3">
-                                <div>
-                                    <p className="text-xs font-semibold text-foreground">
-                                        Desain di IG Carousel Maker
-                                    </p>
+                        {/* Deep Link & Editable JSON Controls for External IG Carousel Maker */}
+                        {post && (carouselMakerUrl || post.carousel_data) && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3">
+                                <div className="space-y-0.5">
+                                    <div className="flex items-center gap-2">
+                                        <p className="text-xs font-semibold text-foreground">
+                                            IG Carousel Maker
+                                        </p>
+                                        {post.carousel_data && (
+                                            <span className="inline-flex items-center rounded-full bg-status-published-bg px-2 py-0.5 text-[10px] font-medium text-status-published-fg">
+                                                Editable JSON tersimpan
+                                            </span>
+                                        )}
+                                    </div>
                                     <p className="text-[11px] text-muted-foreground">
-                                        Buka editor carousel dengan konteks Post
-                                        #{post.id} terisi otomatis.
+                                        {post.carousel_data
+                                            ? `Lanjutkan edit desain JSON Post #${post.id} atau unduh file JSON-nya.`
+                                            : `Buka editor carousel dengan konteks Post #${post.id} terisi otomatis.`}
                                     </p>
                                 </div>
-                                <Button
-                                    asChild
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="h-8 rounded-lg bg-card text-xs"
-                                >
-                                    <a
-                                        href={`${carouselMakerUrl.replace(/\/$/, '')}?post_id=${post.id}&title=${encodeURIComponent(post.title)}&pillar=${post.pillar}&format=${post.format}`}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                    >
-                                        Open in Carousel Maker
-                                        <ExternalLink className="size-3.5" />
-                                    </a>
-                                </Button>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {post.carousel_data && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={handleDownloadCarouselJson}
+                                            className="h-8 rounded-lg bg-card text-xs"
+                                        >
+                                            <FileJson className="size-3.5" />
+                                            Download JSON
+                                        </Button>
+                                    )}
+                                    {carouselMakerUrl && (
+                                        <Button
+                                            asChild
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-8 rounded-lg bg-card text-xs"
+                                        >
+                                            <a
+                                                href={`${carouselMakerUrl.replace(/\/$/, '')}?post_id=${post.id}&title=${encodeURIComponent(post.title)}&pillar=${post.pillar}&format=${post.format}`}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                            >
+                                                {post.carousel_data
+                                                    ? 'Edit in Carousel Maker'
+                                                    : 'Open in Carousel Maker'}
+                                                <ExternalLink className="size-3.5" />
+                                            </a>
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                         )}
 

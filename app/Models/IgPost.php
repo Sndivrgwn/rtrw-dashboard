@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $reminder_sent_at
  * @property Carbon|null $published_at
  * @property string|null $instagram_url
+ * @property array<string, mixed>|null $carousel_data
  * @property int|null $copywriter_id
  * @property int|null $designer_id
  * @property int $created_by
@@ -42,6 +43,7 @@ use Illuminate\Support\Carbon;
     'reminder_sent_at',
     'published_at',
     'instagram_url',
+    'carousel_data',
     'copywriter_id',
     'designer_id',
     'created_by',
@@ -65,6 +67,7 @@ class IgPost extends Model
             'scheduled_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
             'published_at' => 'datetime',
+            'carousel_data' => 'array',
         ];
     }
 

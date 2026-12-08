@@ -156,3 +156,70 @@ test('cron ig-reminders endpoint requires valid CRON_SECRET bearer token', funct
         ->assertOk()
         ->assertJsonPath('status', 'ok');
 });
+
+test('carousel maker can pull single post json, save draft json, and sync title/caption', function () {
+    StudioSetting::current()->update(['integration_api_token' => 'rtrw_secret_token']);
+    $user = User::factory()->admin()->create();
+    $post = IgPost::factory()->create([
+        'title' => 'Initial Draft',
+        'caption' => 'Old caption',
+        'created_by' => $user->id,
+    ]);
+
+    $templateJson = [
+        'title' => 'Integer Scaling & Pixel Art Tajam',
+        'caption' => 'Kenapa sprite pixel art sering terlihat buram?',
+        'captionOptions' => [
+            ['label' => 'Edukasi', 'text' => 'Kenapa sprite pixel art sering terlihat buram?'],
+        ],
+        'slides' => [
+            [
+                'id' => 'slide-1',
+                'name' => '01-hook',
+                'theme' => 'dark',
+                'role' => 'cover',
+                'elements' => [],
+            ],
+        ],
+    ];
+
+    // Save draft JSON via PUT with sync_meta=true
+    $this->withToken('rtrw_secret_token')
+        ->putJson("/api/v1/integrations/ig-posts/{$post->id}/carousel-data", [
+            'sync_meta' => true,
+            'carousel_data' => $templateJson,
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.title', 'Integer Scaling & Pixel Art Tajam')
+        ->assertJsonPath('data.has_carousel_data', true)
+        ->assertJsonPath('data.carousel_data.slides.0.name', '01-hook');
+
+    // Pull single post JSON via GET
+    $this->withToken('rtrw_secret_token')
+        ->getJson("/api/v1/integrations/ig-posts/{$post->id}")
+        ->assertOk()
+        ->assertJsonPath('data.has_carousel_data', true)
+        ->assertJsonPath('data.carousel_data.title', 'Integer Scaling & Pixel Art Tajam')
+        ->assertJsonPath('data.caption', 'Kenapa sprite pixel art sering terlihat buram?');
+});
+
+test('carousel maker can create a json-only draft post without rendered slides', function () {
+    StudioSetting::current()->update(['integration_api_token' => 'rtrw_secret_token']);
+    User::factory()->admin()->create();
+
+    $this->withToken('rtrw_secret_token')
+        ->postJson('/api/v1/integrations/ig-posts', [
+            'title' => 'JSON Only Draft',
+            'carousel_data' => [
+                'title' => 'JSON Only Draft',
+                'caption' => 'Auto-filled caption from JSON',
+                'slides' => [
+                    ['id' => 'slide-1', 'name' => '01-hook', 'elements' => []],
+                ],
+            ],
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.has_carousel_data', true)
+        ->assertJsonPath('data.caption', 'Auto-filled caption from JSON')
+        ->assertJsonPath('data.slides_count', 0);
+});

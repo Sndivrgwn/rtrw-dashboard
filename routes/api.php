@@ -11,7 +11,9 @@ Route::prefix('v1/integrations')
     ->middleware([EnsureCarouselIntegrationToken::class, 'throttle:60,1'])
     ->group(function () {
         Route::get('/ig-posts', [CarouselIntegrationController::class, 'index'])->name('ig-posts.index');
+        Route::get('/ig-posts/{igPost}', [CarouselIntegrationController::class, 'show'])->name('ig-posts.show');
         Route::post('/ig-posts', [CarouselIntegrationController::class, 'store'])->name('ig-posts.store');
+        Route::put('/ig-posts/{igPost}/carousel-data', [CarouselIntegrationController::class, 'updateCarouselData'])->name('ig-posts.carousel-data.update');
         Route::post('/ig-posts/{igPost}/media', [CarouselIntegrationController::class, 'storeMedia'])->name('ig-posts.media.store');
     });
 
