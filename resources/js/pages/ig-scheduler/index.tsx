@@ -223,12 +223,12 @@ export default function IgSchedulerIndex({
 
                 {/* Segmented Tabs + Filter Pills */}
                 <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-                    <div className="inline-flex w-fit items-center gap-1 rounded-lg border border-border bg-card p-1 shadow-xs">
+                    <div className="flex w-full items-center gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1 shadow-xs sm:w-fit">
                         <button
                             type="button"
                             onClick={() => setActiveTab('overview')}
                             className={cn(
-                                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                                'inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
                                 activeTab === 'overview'
                                     ? 'bg-muted font-semibold text-foreground'
                                     : 'text-muted-foreground hover:text-foreground',
@@ -241,7 +241,7 @@ export default function IgSchedulerIndex({
                             type="button"
                             onClick={() => setActiveTab('calendar')}
                             className={cn(
-                                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                                'inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
                                 activeTab === 'calendar'
                                     ? 'bg-muted font-semibold text-foreground'
                                     : 'text-muted-foreground hover:text-foreground',
@@ -254,7 +254,7 @@ export default function IgSchedulerIndex({
                             type="button"
                             onClick={() => setActiveTab('board')}
                             className={cn(
-                                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                                'inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
                                 activeTab === 'board'
                                     ? 'bg-muted font-semibold text-foreground'
                                     : 'text-muted-foreground hover:text-foreground',
@@ -267,7 +267,7 @@ export default function IgSchedulerIndex({
                             type="button"
                             onClick={() => setActiveTab('assets')}
                             className={cn(
-                                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                                'inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
                                 activeTab === 'assets'
                                     ? 'bg-muted font-semibold text-foreground'
                                     : 'text-muted-foreground hover:text-foreground',
@@ -279,8 +279,8 @@ export default function IgSchedulerIndex({
                     </div>
 
                     {/* Pill Filters */}
-                    <div className="flex flex-wrap items-center gap-2">
-                        <div className="relative w-full sm:w-52">
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                        <div className="relative col-span-2 w-full sm:w-52">
                             <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 value={searchQuery}
@@ -307,7 +307,7 @@ export default function IgSchedulerIndex({
                                 applyFilters({ pillar: value })
                             }
                         >
-                            <SelectTrigger className="h-9 w-auto min-w-[140px] rounded-lg bg-card text-xs shadow-xs">
+                            <SelectTrigger className="h-9 w-full rounded-lg bg-card text-xs shadow-xs sm:w-auto sm:min-w-[140px]">
                                 <SelectValue placeholder="Pillar: All" />
                             </SelectTrigger>
                             <SelectContent>
@@ -330,7 +330,7 @@ export default function IgSchedulerIndex({
                                 applyFilters({ format: value })
                             }
                         >
-                            <SelectTrigger className="h-9 w-auto min-w-[125px] rounded-lg bg-card text-xs shadow-xs">
+                            <SelectTrigger className="h-9 w-full rounded-lg bg-card text-xs shadow-xs sm:w-auto sm:min-w-[125px]">
                                 <SelectValue placeholder="Format: All" />
                             </SelectTrigger>
                             <SelectContent>
@@ -353,7 +353,7 @@ export default function IgSchedulerIndex({
                                 applyFilters({ status: value })
                             }
                         >
-                            <SelectTrigger className="h-9 w-auto min-w-[130px] rounded-lg bg-card text-xs shadow-xs">
+                            <SelectTrigger className="col-span-2 h-9 w-full rounded-lg bg-card text-xs shadow-xs sm:col-span-1 sm:w-auto sm:min-w-[130px]">
                                 <SelectValue placeholder="Status: All" />
                             </SelectTrigger>
                             <SelectContent>
@@ -588,7 +588,7 @@ export default function IgSchedulerIndex({
 
                 {/* BOARD / PIPELINE TAB: Kanban with Drag-and-Drop */}
                 {activeTab === 'board' && (
-                    <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+                    <section className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:pb-0 xl:grid-cols-5">
                         {IG_STATUS_ORDER.map((status) => {
                             const columnPosts = posts.filter(
                                 (post) => post.status === status,
@@ -604,7 +604,7 @@ export default function IgSchedulerIndex({
                                     onDragLeave={() => setDragOverStatus(null)}
                                     onDrop={() => handleDropOnStatus(status)}
                                     className={cn(
-                                        'flex min-h-[360px] flex-col rounded-xl border border-border bg-muted/40 p-3 transition-colors',
+                                        'flex min-h-[340px] w-[275px] shrink-0 snap-start flex-col rounded-xl border border-border bg-muted/40 p-3 transition-colors md:min-h-[360px] md:w-auto',
                                         dragOverStatus === status &&
                                             'border-primary bg-primary/5',
                                     )}

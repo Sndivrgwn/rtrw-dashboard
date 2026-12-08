@@ -11,6 +11,10 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            branding: {
+                logo_url: string | null;
+                favicon_url: string | null;
+            };
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

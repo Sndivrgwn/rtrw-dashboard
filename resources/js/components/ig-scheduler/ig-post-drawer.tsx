@@ -1,9 +1,10 @@
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import {
     Check,
     Copy,
     ExternalLink,
     FileJson,
+    Settings,
     Trash2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -37,6 +38,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { cn } from '@/lib/utils';
+import { index as teamIndex } from '@/routes/team';
 import {
     IG_FORMAT_LABELS,
     IG_PILLAR_LABELS,
@@ -551,7 +553,7 @@ export function IgPostDrawer({
                         <Separator />
 
                         {/* Deep Link & Editable JSON Controls for External IG Carousel Maker */}
-                        {post && (carouselMakerUrl || post.carousel_data) && (
+                        {post && (
                             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3">
                                 <div className="space-y-0.5">
                                     <div className="flex items-center gap-2">
@@ -567,7 +569,9 @@ export function IgPostDrawer({
                                     <p className="text-[11px] text-muted-foreground">
                                         {post.carousel_data
                                             ? `Lanjutkan edit desain JSON Post #${post.id} atau unduh file JSON-nya.`
-                                            : `Buka editor carousel dengan konteks Post #${post.id} terisi otomatis.`}
+                                            : carouselMakerUrl
+                                              ? `Buka editor carousel dengan konteks Post #${post.id} terisi otomatis.`
+                                              : 'Atur URL IG Carousel Maker di Team → Webhooks & Integrations agar bisa dibuka langsung.'}
                                     </p>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
@@ -583,7 +587,7 @@ export function IgPostDrawer({
                                             Download JSON
                                         </Button>
                                     )}
-                                    {carouselMakerUrl && (
+                                    {carouselMakerUrl ? (
                                         <Button
                                             asChild
                                             type="button"
@@ -601,6 +605,19 @@ export function IgPostDrawer({
                                                     : 'Open in Carousel Maker'}
                                                 <ExternalLink className="size-3.5" />
                                             </a>
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            asChild
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-8 rounded-lg bg-card text-xs"
+                                        >
+                                            <Link href={teamIndex()}>
+                                                <Settings className="size-3.5" />
+                                                Atur URL Carousel Maker
+                                            </Link>
                                         </Button>
                                     )}
                                 </div>

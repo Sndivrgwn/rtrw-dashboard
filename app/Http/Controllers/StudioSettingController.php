@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StudioSetting\UpdateBrandingRequest;
 use App\Http\Requests\StudioSetting\UpdateStudioSettingRequest;
 use App\Models\StudioSetting;
 use App\Services\StudioWebhookNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -68,5 +71,64 @@ class StudioSettingController extends Controller
         ]);
 
         return back();
+    }
+
+    public function updateBranding(UpdateBrandingRequest $request): RedirectResponse
+    {
+        $settings = StudioSetting::current();
+        $disk = (string) config('filesystems.media_disk', 'public');
+        $updates = [];
+
+        if ($request->boolean('reset_logo')) {
+            $this->deleteStoredAsset($settings->logo_path, $disk);
+            $updates['logo_path'] = null;
+        }
+
+        $logoFile = $request->file('logo');
+        if ($logoFile instanceof UploadedFile) {
+            $this->deleteStoredAsset($settings->logo_path, $disk);
+            $stored = $logoFile->store('branding', $disk);
+            if ($stored !== false) {
+                $updates['logo_path'] = Storage::disk($disk)->url($stored);
+            }
+        }
+
+        if ($request->boolean('reset_favicon')) {
+            $this->deleteStoredAsset($settings->favicon_path, $disk);
+            $updates['favicon_path'] = null;
+        }
+
+        $faviconFile = $request->file('favicon');
+        if ($faviconFile instanceof UploadedFile) {
+            $this->deleteStoredAsset($settings->favicon_path, $disk);
+            $stored = $faviconFile->store('branding', $disk);
+            if ($stored !== false) {
+                $updates['favicon_path'] = Storage::disk($disk)->url($stored);
+            }
+        }
+
+        if ($updates !== []) {
+            $settings->update($updates);
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Logo & favicon studio berhasil diperbarui.',
+        ]);
+
+        return back();
+    }
+
+    private function deleteStoredAsset(?string $assetUrl, string $disk): void
+    {
+        if (! $assetUrl) {
+            return;
+        }
+
+        $prefix = Storage::disk($disk)->url('');
+        if (str_starts_with($assetUrl, $prefix)) {
+            $relative = ltrim(substr($assetUrl, strlen($prefix)), '/');
+            Storage::disk($disk)->delete($relative);
+        }
     }
 }

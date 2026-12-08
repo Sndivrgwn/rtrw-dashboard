@@ -50,6 +50,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/settings/webhooks', [StudioSettingController::class, 'update'])->name('settings.webhooks.update');
         Route::post('/settings/webhooks/test', [StudioSettingController::class, 'testWebhook'])->name('settings.webhooks.test');
         Route::post('/settings/integration/rotate-token', [StudioSettingController::class, 'rotateIntegrationToken'])->name('settings.integration.rotate-token');
+        Route::post('/settings/branding', [StudioSettingController::class, 'updateBranding'])->name('settings.branding.update');
     });
 });
 

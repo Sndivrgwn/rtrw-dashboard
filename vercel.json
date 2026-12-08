@@ -2,11 +2,14 @@
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "version": 2,
     "framework": null,
+    "regions": ["sin1"],
     "buildCommand": "npm run build",
     "outputDirectory": "public",
     "functions": {
         "api/index.php": {
-            "runtime": "vercel-php@0.7.3"
+            "runtime": "vercel-php@0.7.3",
+            "memory": 1024,
+            "maxDuration": 15
         }
     },
     "routes": [
@@ -34,7 +37,10 @@
         "VIEW_COMPILED_PATH": "/tmp/views",
         "LOG_CHANNEL": "stderr",
         "SESSION_DRIVER": "cookie",
-        "CACHE_STORE": "database",
+        "SESSION_SECURE_COOKIE": "true",
+        "SESSION_HTTP_ONLY": "true",
+        "SESSION_SAME_SITE": "lax",
+        "CACHE_STORE": "array",
         "QUEUE_CONNECTION": "sync"
     }
 }

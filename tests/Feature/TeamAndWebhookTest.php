@@ -195,3 +195,48 @@ test('ig:send-reminders command notifies only scheduled posts due within lead wi
 
     Http::assertSentCount(2);
 });
+
+test('only super admin can upload and reset studio logo and favicon', function () {
+    Storage::fake('public');
+    $admin = User::factory()->admin()->create();
+    $member = User::factory()->create();
+
+    // Core team forbidden
+    $this->actingAs($member)
+        ->post(route('team.settings.branding.update'), [
+            'logo' => UploadedFile::fake()->image('logo.png', 256, 256),
+        ])
+        ->assertForbidden();
+
+    // Super admin uploads logo & favicon
+    $this->actingAs($admin)
+        ->post(route('team.settings.branding.update'), [
+            'logo' => UploadedFile::fake()->image('logo.png', 256, 256),
+            'favicon' => UploadedFile::fake()->image('favicon.png', 64, 64),
+        ])
+        ->assertRedirect();
+
+    $settings = StudioSetting::current();
+    expect($settings->logo_path)->not->toBeNull()
+        ->and($settings->favicon_path)->not->toBeNull();
+
+    // Super admin resets branding
+    $this->actingAs($admin)
+        ->post(route('team.settings.branding.update'), [
+            'reset_logo' => true,
+            'reset_favicon' => true,
+        ])
+        ->assertRedirect();
+
+    $settings->refresh();
+    expect($settings->logo_path)->toBeNull()
+        ->and($settings->favicon_path)->toBeNull();
+});
+
+test('responses include defensive security headers', function () {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+});

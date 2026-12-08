@@ -1,15 +1,16 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     CalendarRange,
     FolderKanban,
     LayoutGrid,
+    LogOut,
     Menu,
     Plus,
     Search,
     Settings,
     Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Breadcrumbs } from '@/components/breadcrumbs';
@@ -37,7 +38,7 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
-import { dashboard } from '@/routes';
+import { dashboard, logout } from '@/routes';
 import { index as igSchedulerIndex } from '@/routes/ig-scheduler';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as projectsIndex } from '@/routes/projects';
@@ -73,10 +74,29 @@ export default function AppSidebarLayout({
 }: AppLayoutProps) {
     useFlashToast();
 
-    const { auth } = usePage().props;
+    const { auth, branding } = usePage().props;
     const { isCurrentUrl } = useCurrentUrl();
     const getInitials = useInitials();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+    useEffect(() => {
+        if (!branding?.favicon_url) {
+            return;
+        }
+
+        let link = document.querySelector<HTMLLinkElement>(
+            'link[rel="icon"][data-dynamic-favicon]',
+        );
+
+        if (!link) {
+            link = document.createElement('link');
+            link.rel = 'icon';
+            link.setAttribute('data-dynamic-favicon', 'true');
+            document.head.appendChild(link);
+        }
+
+        link.href = branding.favicon_url;
+    }, [branding?.favicon_url]);
 
     const isSettingsActive =
         isCurrentUrl(profileEdit()) ||
@@ -117,8 +137,8 @@ export default function AppSidebarLayout({
                                     <TooltipTrigger asChild>
                                         <Link
                                             href={item.href}
-                                            prefetch
-                                            cacheFor="60s"
+                                            prefetch={['hover', 'mount']}
+                                            cacheFor="120s"
                                             aria-label={item.title}
                                             aria-current={
                                                 active ? 'page' : undefined
@@ -290,12 +310,38 @@ export default function AppSidebarLayout({
                                         })}
                                     </nav>
                                 </div>
-                                <div className="border-t border-border p-3">
+                                <div className="space-y-1 border-t border-border p-3">
+                                    {auth.user && (
+                                        <div className="mb-2 flex items-center gap-2.5 rounded-lg bg-muted/50 px-3 py-2">
+                                            <Avatar className="size-8 border border-border">
+                                                <AvatarImage
+                                                    src={
+                                                        auth.user.avatar_path ??
+                                                        auth.user.avatar
+                                                    }
+                                                    alt={auth.user.name}
+                                                />
+                                                <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
+                                                    {getInitials(
+                                                        auth.user.name,
+                                                    )}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-xs font-semibold text-foreground">
+                                                    {auth.user.name}
+                                                </p>
+                                                <p className="truncate text-[11px] text-muted-foreground">
+                                                    {auth.user.email}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    )}
                                     <Link
                                         href={profileEdit()}
                                         prefetch
                                         onClick={() => setMobileMenuOpen(false)}
-                                        className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                        className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                                     >
                                         <Settings
                                             className="size-4.5"
@@ -303,6 +349,21 @@ export default function AppSidebarLayout({
                                         />
                                         <span>Settings</span>
                                     </Link>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setMobileMenuOpen(false);
+                                            router.flushAll();
+                                            router.post(logout.url());
+                                        }}
+                                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+                                    >
+                                        <LogOut
+                                            className="size-4.5"
+                                            strokeWidth={1.5}
+                                        />
+                                        <span>Log out</span>
+                                    </button>
                                 </div>
                             </SheetContent>
                         </Sheet>
@@ -330,11 +391,14 @@ export default function AppSidebarLayout({
                         <Button
                             asChild
                             size="sm"
-                            className="h-9 rounded-lg bg-primary px-3.5 font-medium text-primary-foreground shadow-xs hover:bg-[#1D4ED8]"
+                            className="h-9 shrink-0 rounded-lg bg-primary px-2.5 font-medium text-primary-foreground shadow-xs hover:bg-[#1D4ED8] sm:px-3.5"
                         >
                             <Link href={igSchedulerIndex()} prefetch>
                                 <Plus className="size-4" strokeWidth={2} />
-                                <span>Create Post</span>
+                                <span className="hidden sm:inline">
+                                    Create Post
+                                </span>
+                                <span className="sm:hidden">Post</span>
                             </Link>
                         </Button>
                     </div>

@@ -459,14 +459,14 @@ export default function ProjectsIndex({
                             </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                             <Select
                                 value={filters.assignee}
                                 onValueChange={(value) =>
                                     applyFilters({ assignee: value })
                                 }
                             >
-                                <SelectTrigger className="h-8 w-auto min-w-[140px] rounded-lg bg-background text-xs">
+                                <SelectTrigger className="h-8 w-full rounded-lg bg-background text-xs sm:w-auto sm:min-w-[140px]">
                                     <SelectValue placeholder="PIC: Semua" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -490,7 +490,7 @@ export default function ProjectsIndex({
                                     applyFilters({ project: value })
                                 }
                             >
-                                <SelectTrigger className="h-8 w-auto min-w-[150px] rounded-lg bg-background text-xs">
+                                <SelectTrigger className="h-8 w-full rounded-lg bg-background text-xs sm:w-auto sm:min-w-[150px]">
                                     <SelectValue placeholder="Proyek: Semua" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -514,7 +514,7 @@ export default function ProjectsIndex({
                                     applyFilters({ task_status: value })
                                 }
                             >
-                                <SelectTrigger className="h-8 w-auto min-w-[125px] rounded-lg bg-background text-xs">
+                                <SelectTrigger className="col-span-2 h-8 w-full rounded-lg bg-background text-xs sm:col-span-1 sm:w-auto sm:min-w-[125px]">
                                     <SelectValue placeholder="Status: Semua" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -539,7 +539,7 @@ export default function ProjectsIndex({
                     {projects.length > 0 && (
                         <form
                             onSubmit={handleQuickAddTask}
-                            className="flex flex-col gap-2.5 border-b border-border bg-muted/30 px-5 py-3.5 lg:flex-row lg:items-center"
+                            className="flex flex-col gap-2.5 border-b border-border bg-muted/30 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center"
                         >
                             <Input
                                 value={quickTaskForm.data.title}
@@ -554,7 +554,7 @@ export default function ProjectsIndex({
                                 required
                             />
 
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                                 <Select
                                     value={quickTaskForm.data.project_id}
                                     onValueChange={(value) =>
@@ -564,7 +564,7 @@ export default function ProjectsIndex({
                                         )
                                     }
                                 >
-                                    <SelectTrigger className="h-9 w-44 rounded-lg bg-card text-xs">
+                                    <SelectTrigger className="h-9 w-full rounded-lg bg-card text-xs sm:w-44">
                                         <SelectValue placeholder="Pilih Proyek" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -588,7 +588,7 @@ export default function ProjectsIndex({
                                         )
                                     }
                                 >
-                                    <SelectTrigger className="h-9 w-36 rounded-lg bg-card text-xs">
+                                    <SelectTrigger className="h-9 w-full rounded-lg bg-card text-xs sm:w-36">
                                         <SelectValue placeholder="Assignee" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -615,14 +615,14 @@ export default function ProjectsIndex({
                                             e.target.value,
                                         )
                                     }
-                                    className="h-9 w-36 rounded-lg bg-card text-xs"
+                                    className="h-9 w-full rounded-lg bg-card text-xs sm:w-36"
                                 />
 
                                 <Button
                                     type="submit"
                                     size="sm"
                                     disabled={quickTaskForm.processing}
-                                    className="h-9 rounded-lg bg-primary px-3.5 text-xs text-primary-foreground hover:bg-[#1D4ED8]"
+                                    className="h-9 w-full rounded-lg bg-primary px-3.5 text-xs text-primary-foreground hover:bg-[#1D4ED8] sm:w-auto"
                                 >
                                     <Plus className="size-3.5" />
                                     Add Task

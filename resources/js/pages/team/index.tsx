@@ -4,22 +4,27 @@ import {
     Copy,
     Eye,
     EyeOff,
+    Image as ImageIcon,
     KeyRound,
     Pencil,
     Plus,
     RefreshCw,
+    RotateCcw,
     Send,
     ShieldCheck,
     Terminal,
+    Upload,
     Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
     rotateIntegrationToken,
     testWebhook,
     update as updateWebhooks,
+    updateBranding,
 } from '@/actions/App/Http/Controllers/StudioSettingController';
+import AppLogoIcon from '@/components/app-logo-icon';
 import InputError from '@/components/input-error';
 import { StatusBadge } from '@/components/status-badge';
 import { TeamMemberDrawer } from '@/components/team/team-member-drawer';
@@ -52,7 +57,7 @@ type Props = {
     canManageTeam: boolean;
 };
 
-type TeamTab = 'directory' | 'webhooks';
+type TeamTab = 'directory' | 'webhooks' | 'branding';
 
 const DIVISION_LABELS: Record<UserDivision, string> = {
     game_dev: 'Game Dev',
@@ -77,7 +82,7 @@ export default function TeamIndex({
     integrationBaseUrl,
     canManageTeam,
 }: Props) {
-    const { auth } = usePage().props;
+    const { auth, branding } = usePage().props;
     const getInitials = useInitials();
     const [, copy] = useClipboard();
 
@@ -89,6 +94,44 @@ export default function TeamIndex({
     const [testingWebhook, setTestingWebhook] = useState(false);
     const [rotatingToken, setRotatingToken] = useState(false);
     const [showToken, setShowToken] = useState(false);
+
+    const logoInputRef = useRef<HTMLInputElement | null>(null);
+    const faviconInputRef = useRef<HTMLInputElement | null>(null);
+    const [logoPreview, setLogoPreview] = useState<string | null>(
+        branding?.logo_url ?? null,
+    );
+    const [faviconPreview, setFaviconPreview] = useState<string | null>(
+        branding?.favicon_url ?? null,
+    );
+
+    const brandingForm = useForm<{
+        logo: File | null;
+        favicon: File | null;
+        reset_logo: boolean;
+        reset_favicon: boolean;
+    }>({
+        logo: null,
+        favicon: null,
+        reset_logo: false,
+        reset_favicon: false,
+    });
+
+    const handleSaveBranding = (event: React.FormEvent) => {
+        event.preventDefault();
+
+        brandingForm.post(updateBranding.url(), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                brandingForm.setData({
+                    logo: null,
+                    favicon: null,
+                    reset_logo: false,
+                    reset_favicon: false,
+                });
+            },
+        });
+    };
 
     const webhookForm = useForm({
         discord_webhook_url: studioSettings.discord_webhook_url ?? '',
@@ -179,12 +222,12 @@ export default function TeamIndex({
                 </div>
 
                 {/* Segmented Tabs */}
-                <div className="inline-flex w-fit items-center gap-1 rounded-lg border border-border bg-card p-1 shadow-xs">
+                <div className="flex w-full items-center gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1 shadow-xs sm:w-fit">
                     <button
                         type="button"
                         onClick={() => setActiveTab('directory')}
                         className={cn(
-                            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                            'inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
                             activeTab === 'directory'
                                 ? 'bg-muted font-semibold text-foreground'
                                 : 'text-muted-foreground hover:text-foreground',
@@ -197,7 +240,7 @@ export default function TeamIndex({
                         type="button"
                         onClick={() => setActiveTab('webhooks')}
                         className={cn(
-                            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                            'inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
                             activeTab === 'webhooks'
                                 ? 'bg-muted font-semibold text-foreground'
                                 : 'text-muted-foreground hover:text-foreground',
@@ -206,6 +249,21 @@ export default function TeamIndex({
                         <BellRing className="size-3.5" />
                         Webhooks &amp; Integrations
                     </button>
+                    {canManageTeam && (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('branding')}
+                            className={cn(
+                                'inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
+                                activeTab === 'branding'
+                                    ? 'bg-muted font-semibold text-foreground'
+                                    : 'text-muted-foreground hover:text-foreground',
+                            )}
+                        >
+                            <ImageIcon className="size-3.5" />
+                            Branding (Logo &amp; Favicon)
+                        </button>
+                    )}
                 </div>
 
                 {/* TEAM DIRECTORY TAB */}
@@ -658,6 +716,235 @@ export default function TeamIndex({
                             </div>
                         </aside>
                     </div>
+                )}
+
+                {/* BRANDING TAB (SUPER ADMIN ONLY) */}
+                {activeTab === 'branding' && canManageTeam && (
+                    <section className="max-w-3xl rounded-xl border border-border bg-card p-6 shadow-xs">
+                        <div className="border-b border-border pb-4">
+                            <h2 className="text-base font-semibold text-foreground">
+                                Studio Branding (Logo &amp; Favicon)
+                            </h2>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                Ubah logo aplikasi (sidebar, login, welcome) dan
+                                favicon tab browser khusus oleh Super Admin.
+                            </p>
+                        </div>
+
+                        <form
+                            onSubmit={handleSaveBranding}
+                            className="mt-6 space-y-6"
+                        >
+                            <div className="grid gap-6 sm:grid-cols-2">
+                                {/* Logo Upload */}
+                                <div className="flex flex-col justify-between rounded-xl border border-border bg-muted/30 p-5">
+                                    <div>
+                                        <Label className="text-sm font-semibold">
+                                            Logo Aplikasi
+                                        </Label>
+                                        <p className="mt-0.5 text-xs text-muted-foreground">
+                                            PNG, JPG, WebP, atau SVG (rasio 1:1,
+                                            maks. 2MB)
+                                        </p>
+
+                                        <div className="mt-4 flex items-center gap-4">
+                                            <div className="flex size-16 items-center justify-center overflow-hidden rounded-xl border border-border bg-card p-2">
+                                                {logoPreview ? (
+                                                    <img
+                                                        src={logoPreview}
+                                                        alt="Preview Logo"
+                                                        className="size-full rounded-lg object-cover"
+                                                    />
+                                                ) : (
+                                                    <AppLogoIcon className="size-10 text-primary" />
+                                                )}
+                                            </div>
+                                            <div className="flex flex-col gap-2">
+                                                <input
+                                                    ref={logoInputRef}
+                                                    type="file"
+                                                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                                    className="hidden"
+                                                    onChange={(e) => {
+                                                        const file =
+                                                            e.target
+                                                                .files?.[0] ??
+                                                            null;
+                                                        brandingForm.setData(
+                                                            'logo',
+                                                            file,
+                                                        );
+                                                        brandingForm.setData(
+                                                            'reset_logo',
+                                                            false,
+                                                        );
+                                                        if (file) {
+                                                            setLogoPreview(
+                                                                URL.createObjectURL(
+                                                                    file,
+                                                                ),
+                                                            );
+                                                        }
+                                                    }}
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-8 rounded-lg bg-card text-xs"
+                                                    onClick={() =>
+                                                        logoInputRef.current?.click()
+                                                    }
+                                                >
+                                                    <Upload className="size-3.5" />
+                                                    Pilih Logo
+                                                </Button>
+                                                {(logoPreview ||
+                                                    branding?.logo_url) && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="h-7 justify-start px-2 text-xs text-muted-foreground"
+                                                        onClick={() => {
+                                                            brandingForm.setData(
+                                                                'logo',
+                                                                null,
+                                                            );
+                                                            brandingForm.setData(
+                                                                'reset_logo',
+                                                                true,
+                                                            );
+                                                            setLogoPreview(
+                                                                null,
+                                                            );
+                                                        }}
+                                                    >
+                                                        <RotateCcw className="size-3" />
+                                                        Reset Default
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <InputError
+                                            message={brandingForm.errors.logo}
+                                            className="mt-2"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Favicon Upload */}
+                                <div className="flex flex-col justify-between rounded-xl border border-border bg-muted/30 p-5">
+                                    <div>
+                                        <Label className="text-sm font-semibold">
+                                            Favicon Browser
+                                        </Label>
+                                        <p className="mt-0.5 text-xs text-muted-foreground">
+                                            PNG, SVG, ICO, atau WebP (32×32 /
+                                            64×64, maks. 1MB)
+                                        </p>
+
+                                        <div className="mt-4 flex items-center gap-4">
+                                            <div className="flex size-16 items-center justify-center overflow-hidden rounded-xl border border-border bg-card p-3">
+                                                {faviconPreview ? (
+                                                    <img
+                                                        src={faviconPreview}
+                                                        alt="Preview Favicon"
+                                                        className="size-8 object-contain"
+                                                    />
+                                                ) : (
+                                                    <AppLogoIcon className="size-8 text-primary" />
+                                                )}
+                                            </div>
+                                            <div className="flex flex-col gap-2">
+                                                <input
+                                                    ref={faviconInputRef}
+                                                    type="file"
+                                                    accept="image/png,image/svg+xml,image/x-icon,image/webp,.ico"
+                                                    className="hidden"
+                                                    onChange={(e) => {
+                                                        const file =
+                                                            e.target
+                                                                .files?.[0] ??
+                                                            null;
+                                                        brandingForm.setData(
+                                                            'favicon',
+                                                            file,
+                                                        );
+                                                        brandingForm.setData(
+                                                            'reset_favicon',
+                                                            false,
+                                                        );
+                                                        if (file) {
+                                                            setFaviconPreview(
+                                                                URL.createObjectURL(
+                                                                    file,
+                                                                ),
+                                                            );
+                                                        }
+                                                    }}
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-8 rounded-lg bg-card text-xs"
+                                                    onClick={() =>
+                                                        faviconInputRef.current?.click()
+                                                    }
+                                                >
+                                                    <Upload className="size-3.5" />
+                                                    Pilih Favicon
+                                                </Button>
+                                                {(faviconPreview ||
+                                                    branding?.favicon_url) && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="h-7 justify-start px-2 text-xs text-muted-foreground"
+                                                        onClick={() => {
+                                                            brandingForm.setData(
+                                                                'favicon',
+                                                                null,
+                                                            );
+                                                            brandingForm.setData(
+                                                                'reset_favicon',
+                                                                true,
+                                                            );
+                                                            setFaviconPreview(
+                                                                null,
+                                                            );
+                                                        }}
+                                                    >
+                                                        <RotateCcw className="size-3" />
+                                                        Reset Default
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <InputError
+                                            message={
+                                                brandingForm.errors.favicon
+                                            }
+                                            className="mt-2"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center justify-end border-t border-border pt-4">
+                                <Button
+                                    type="submit"
+                                    disabled={brandingForm.processing}
+                                    className="rounded-lg bg-primary text-primary-foreground hover:bg-[#1D4ED8]"
+                                >
+                                    {brandingForm.processing && <Spinner />}
+                                    Simpan Logo &amp; Favicon
+                                </Button>
+                            </div>
+                        </form>
+                    </section>
                 )}
             </div>
 

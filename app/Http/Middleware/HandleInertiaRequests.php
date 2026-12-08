@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\StudioSetting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,6 +42,23 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'branding' => function (): array {
+                try {
+                    $settings = StudioSetting::query()
+                        ->select(['logo_path', 'favicon_path'])
+                        ->first();
+
+                    return [
+                        'logo_url' => $settings?->logo_path,
+                        'favicon_url' => $settings?->favicon_path,
+                    ];
+                } catch (\Throwable) {
+                    return [
+                        'logo_url' => null,
+                        'favicon_url' => null,
+                    ];
+                }
+            },
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

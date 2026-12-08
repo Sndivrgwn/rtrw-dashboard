@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
  * @property int $reminder_lead_minutes
  * @property string|null $carousel_maker_url
  * @property string|null $integration_api_token
+ * @property string|null $logo_path
+ * @property string|null $favicon_path
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -24,6 +26,8 @@ use Illuminate\Support\Carbon;
     'reminder_lead_minutes',
     'carousel_maker_url',
     'integration_api_token',
+    'logo_path',
+    'favicon_path',
 ])]
 class StudioSetting extends Model
 {

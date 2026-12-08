@@ -1,6 +1,23 @@
+import { usePage } from '@inertiajs/react';
 import type { SVGAttributes } from 'react';
+import { cn } from '@/lib/utils';
 
 export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
+    const { branding } = usePage().props;
+
+    if (branding?.logo_url) {
+        return (
+            <img
+                src={branding.logo_url}
+                alt="RTRw Studio Logo"
+                className={cn(
+                    'rounded-lg object-cover',
+                    props.className,
+                )}
+            />
+        );
+    }
+
     return (
         <svg
             {...props}
