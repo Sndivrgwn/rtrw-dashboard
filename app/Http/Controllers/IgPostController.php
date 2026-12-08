@@ -117,7 +117,7 @@ class IgPostController extends Controller
             'message' => 'Konten Instagram berhasil diperbarui.',
         ]);
 
-        return back();
+        return back(fallback: route('ig-scheduler.index'));
     }
 
     public function updateStatus(UpdateIgPostStatusRequest $request, IgPost $igPost): RedirectResponse
@@ -137,7 +137,7 @@ class IgPostController extends Controller
             'message' => 'Status konten diperbarui.',
         ]);
 
-        return back();
+        return back(fallback: route('ig-scheduler.index'));
     }
 
     public function destroy(IgPost $igPost): RedirectResponse

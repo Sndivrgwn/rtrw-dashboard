@@ -12,7 +12,7 @@ import {
     Search,
     SquareKanban,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { type DragEvent, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { updateStatus } from '@/actions/App/Http/Controllers/IgPostController';
 import { downloadZip } from '@/actions/App/Http/Controllers/IgPostMediaController';
@@ -97,15 +97,32 @@ export default function IgSchedulerIndex({
     const [dragOverStatus, setDragOverStatus] = useState<IgPostStatus | null>(
         null,
     );
+    const [pendingStatuses, setPendingStatuses] = useState<
+        Record<number, IgPostStatus>
+    >({});
+    const statusRequestSeqRef = useRef<Record<number, number>>({});
+
+    const displayPosts = useMemo(
+        () =>
+            posts.map((post) => {
+                const pendingStatus = pendingStatuses[post.id];
+
+                return pendingStatus !== undefined &&
+                    pendingStatus !== post.status
+                    ? { ...post, status: pendingStatus }
+                    : post;
+            }),
+        [posts, pendingStatuses],
+    );
 
     const selectedPost = useMemo(
-        () => posts.find((post) => post.id === selectedPostId) ?? null,
-        [posts, selectedPostId],
+        () => displayPosts.find((post) => post.id === selectedPostId) ?? null,
+        [displayPosts, selectedPostId],
     );
 
     const postsWithAssets = useMemo(
-        () => posts.filter((post) => post.media.length > 0),
-        [posts],
+        () => displayPosts.filter((post) => post.media.length > 0),
+        [displayPosts],
     );
 
     const applyFilters = (next: Partial<IgSchedulerFilters>) => {
@@ -165,33 +182,82 @@ export default function IgSchedulerIndex({
         }
     };
 
-    const handleDropOnStatus = (targetStatus: IgPostStatus) => {
+    const handleDropOnStatus = (
+        event: DragEvent<HTMLDivElement>,
+        targetStatus: IgPostStatus,
+    ) => {
+        event.preventDefault();
         setDragOverStatus(null);
 
-        if (draggingPostId === null) {
+        const transferredId = Number(event.dataTransfer.getData('text/plain'));
+        const postId =
+            draggingPostId ??
+            (Number.isFinite(transferredId) && transferredId > 0
+                ? transferredId
+                : null);
+
+        setDraggingPostId(null);
+
+        if (postId === null) {
             return;
         }
 
-        const post = posts.find((item) => item.id === draggingPostId);
-        setDraggingPostId(null);
+        const post = displayPosts.find((item) => item.id === postId);
 
         if (!post || post.status === targetStatus) {
             return;
         }
 
-        router
-            .optimistic<Props>((currentProps) => ({
-                posts: currentProps.posts.map((item) =>
-                    item.id === post.id
-                        ? { ...item, status: targetStatus }
-                        : item,
-                ),
-            }))
-            .patch(
-                updateStatus.url(post.id),
-                { status: targetStatus },
-                { only: ['posts'], preserveScroll: true },
-            );
+        const nextSeq = (statusRequestSeqRef.current[post.id] ?? 0) + 1;
+        statusRequestSeqRef.current[post.id] = nextSeq;
+
+        setPendingStatuses((prev) => ({
+            ...prev,
+            [post.id]: targetStatus,
+        }));
+
+        const clearPendingIfLatest = () => {
+            if (statusRequestSeqRef.current[post.id] !== nextSeq) {
+                return;
+            }
+
+            setPendingStatuses((prev) => {
+                if (!(post.id in prev)) {
+                    return prev;
+                }
+
+                const next = { ...prev };
+                delete next[post.id];
+
+                return next;
+            });
+        };
+
+        router.patch(
+            updateStatus.url(post.id),
+            { status: targetStatus },
+            {
+                async: true,
+                only: ['posts'],
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    clearPendingIfLatest();
+                },
+                onError: () => {
+                    clearPendingIfLatest();
+                    toast.error('Gagal memperbarui status konten.');
+                },
+                onNetworkError: () => {
+                    clearPendingIfLatest();
+                    toast.error('Koneksi gagal saat memperbarui status konten.');
+                },
+                onHttpException: () => {
+                    clearPendingIfLatest();
+                    toast.error('Gagal memperbarui status konten.');
+                },
+            },
+        );
     };
 
     return (
@@ -371,7 +437,7 @@ export default function IgSchedulerIndex({
                 {/* OVERVIEW TAB: Borderless Clean Data Rows */}
                 {activeTab === 'overview' && (
                     <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-                        {posts.length === 0 ? (
+                        {displayPosts.length === 0 ? (
                             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
                                 <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
                                     <Layers
@@ -398,7 +464,7 @@ export default function IgSchedulerIndex({
                             </div>
                         ) : (
                             <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                                {posts.map((post) => {
+                                {displayPosts.map((post) => {
                                     const cover = post.media[0];
                                     const pics = [
                                         post.copywriter,
@@ -580,7 +646,7 @@ export default function IgSchedulerIndex({
                 {/* CALENDAR TAB: Monthly & Weekly Grid */}
                 {activeTab === 'calendar' && (
                     <IgCalendarView
-                        posts={posts}
+                        posts={displayPosts}
                         onSelectPost={openEditDrawer}
                         onSelectDate={(dateIso) => openCreateDrawer(dateIso)}
                     />
@@ -590,7 +656,7 @@ export default function IgSchedulerIndex({
                 {activeTab === 'board' && (
                     <section className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:pb-0 xl:grid-cols-5">
                         {IG_STATUS_ORDER.map((status) => {
-                            const columnPosts = posts.filter(
+                            const columnPosts = displayPosts.filter(
                                 (post) => post.status === status,
                             );
 
@@ -599,10 +665,27 @@ export default function IgSchedulerIndex({
                                     key={status}
                                     onDragOver={(event) => {
                                         event.preventDefault();
-                                        setDragOverStatus(status);
+                                        event.dataTransfer.dropEffect = 'move';
+                                        if (dragOverStatus !== status) {
+                                            setDragOverStatus(status);
+                                        }
                                     }}
-                                    onDragLeave={() => setDragOverStatus(null)}
-                                    onDrop={() => handleDropOnStatus(status)}
+                                    onDragLeave={(event) => {
+                                        if (
+                                            !event.currentTarget.contains(
+                                                event.relatedTarget as Node | null,
+                                            )
+                                        ) {
+                                            setDragOverStatus((current) =>
+                                                current === status
+                                                    ? null
+                                                    : current,
+                                            );
+                                        }
+                                    }}
+                                    onDrop={(event) =>
+                                        handleDropOnStatus(event, status)
+                                    }
                                     className={cn(
                                         'flex min-h-[340px] w-[275px] shrink-0 snap-start flex-col rounded-xl border border-border bg-muted/40 p-3 transition-colors md:min-h-[360px] md:w-auto',
                                         dragOverStatus === status &&
@@ -624,9 +707,15 @@ export default function IgSchedulerIndex({
                                             <div
                                                 key={post.id}
                                                 draggable
-                                                onDragStart={() =>
-                                                    setDraggingPostId(post.id)
-                                                }
+                                                onDragStart={(event) => {
+                                                    event.dataTransfer.setData(
+                                                        'text/plain',
+                                                        String(post.id),
+                                                    );
+                                                    event.dataTransfer.effectAllowed =
+                                                        'move';
+                                                    setDraggingPostId(post.id);
+                                                }}
                                                 onDragEnd={() => {
                                                     setDraggingPostId(null);
                                                     setDragOverStatus(null);
@@ -655,6 +744,7 @@ export default function IgSchedulerIndex({
                                                                     .url
                                                             }
                                                             alt={post.title}
+                                                            draggable={false}
                                                             className="size-full object-cover"
                                                         />
                                                     </div>
