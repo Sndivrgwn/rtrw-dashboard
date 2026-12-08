@@ -87,10 +87,7 @@ class StudioSettingController extends Controller
         $logoFile = $request->file('logo');
         if ($logoFile instanceof UploadedFile) {
             $this->deleteStoredAsset($settings->logo_path, $disk);
-            $stored = $logoFile->store('branding', $disk);
-            if ($stored !== false) {
-                $updates['logo_path'] = Storage::disk($disk)->url($stored);
-            }
+            $updates['logo_path'] = $this->storeBrandingAsset($logoFile, $disk);
         }
 
         if ($request->boolean('reset_favicon')) {
@@ -101,10 +98,7 @@ class StudioSettingController extends Controller
         $faviconFile = $request->file('favicon');
         if ($faviconFile instanceof UploadedFile) {
             $this->deleteStoredAsset($settings->favicon_path, $disk);
-            $stored = $faviconFile->store('branding', $disk);
-            if ($stored !== false) {
-                $updates['favicon_path'] = Storage::disk($disk)->url($stored);
-            }
+            $updates['favicon_path'] = $this->storeBrandingAsset($faviconFile, $disk);
         }
 
         if ($updates !== []) {
@@ -119,16 +113,49 @@ class StudioSettingController extends Controller
         return back();
     }
 
+    private function storeBrandingAsset(UploadedFile $file, string $disk): string
+    {
+        $isVercelReadOnly = (bool) (getenv('VERCEL') ?: ($_ENV['VERCEL'] ?? false));
+
+        if ($disk === 'public' && ($isVercelReadOnly || ! is_writable(storage_path('app/public')))) {
+            return $this->toDataUri($file);
+        }
+
+        try {
+            $stored = $file->store('branding', $disk);
+
+            if ($stored !== false) {
+                return Storage::disk($disk)->url($stored);
+            }
+        } catch (\Throwable) {
+            // Fall back to database-stored Data URI on read-only serverless filesystems.
+        }
+
+        return $this->toDataUri($file);
+    }
+
+    private function toDataUri(UploadedFile $file): string
+    {
+        $mime = $file->getMimeType() ?: 'image/png';
+        $contents = file_get_contents($file->getRealPath());
+
+        return 'data:'.$mime.';base64,'.base64_encode($contents === false ? '' : $contents);
+    }
+
     private function deleteStoredAsset(?string $assetUrl, string $disk): void
     {
-        if (! $assetUrl) {
+        if (! $assetUrl || str_starts_with($assetUrl, 'data:')) {
             return;
         }
 
         $prefix = Storage::disk($disk)->url('');
         if (str_starts_with($assetUrl, $prefix)) {
             $relative = ltrim(substr($assetUrl, strlen($prefix)), '/');
-            Storage::disk($disk)->delete($relative);
+            try {
+                Storage::disk($disk)->delete($relative);
+            } catch (\Throwable) {
+                // Ignore deletion failure on read-only filesystems.
+            }
         }
     }
 }
