@@ -1,33 +1,23 @@
 import { Calendar, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
-    IG_FORMAT_LABELS,
-    IG_PILLAR_BADGE_CLASSES,
-    IG_PILLAR_LABELS,
-    IG_STATUS_LABELS,
-    type IgPostItem,
-    type IgPostPillar,
-} from '@/types/ig-post';
+    CALENDAR_SOURCE_CHIP_CLASSES,
+    CALENDAR_SOURCE_DOT_CLASSES,
+    CALENDAR_SOURCE_LABELS,
+    type CalendarItem,
+} from '@/types/calendar';
 
 type Props = {
-    posts: IgPostItem[];
-    onSelectPost: (post: IgPostItem) => void;
+    events: CalendarItem[];
+    onSelectEvent: (event: CalendarItem) => void;
     onSelectDate: (dateIso: string) => void;
 };
 
 type CalendarMode = 'month' | 'week';
 
 const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-
-const PILLAR_DOT_CLASSES: Record<IgPostPillar, string> = {
-    devlog: 'bg-indigo-500',
-    portfolio: 'bg-sky-500',
-    education: 'bg-emerald-500',
-    studio: 'bg-amber-500',
-};
 
 function toDateKey(date: Date): string {
     const pad = (n: number) => String(n).padStart(2, '0');
@@ -44,22 +34,6 @@ function getMondayStart(date: Date): Date {
     return copy;
 }
 
-function formatTimeWib(iso: string | null): string {
-    if (!iso) {
-        return '';
-    }
-
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) {
-        return '';
-    }
-
-    return new Intl.DateTimeFormat('id-ID', {
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(date);
-}
-
 function formatLongDate(dateKey: string): string {
     const [year, month, day] = dateKey.split('-').map(Number);
     const date = new Date(year, month - 1, day);
@@ -71,39 +45,40 @@ function formatLongDate(dateKey: string): string {
     }).format(date);
 }
 
-export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
+export function StudioCalendarView({
+    events,
+    onSelectEvent,
+    onSelectDate,
+}: Props) {
     const todayKey = useMemo(() => toDateKey(new Date()), []);
     const [mode, setMode] = useState<CalendarMode>('month');
     const [cursor, setCursor] = useState<Date>(() => new Date());
     const [selectedMobileDate, setSelectedMobileDate] =
         useState<string>(todayKey);
 
-    const postsByDate = useMemo(() => {
-        const map = new Map<string, IgPostItem[]>();
+    const eventsByDate = useMemo(() => {
+        const map = new Map<string, CalendarItem[]>();
 
-        for (const post of posts) {
-            if (!post.scheduled_at) {
+        for (const item of events) {
+            if (!item.date) {
                 continue;
             }
-            const date = new Date(post.scheduled_at);
-            if (Number.isNaN(date.getTime())) {
-                continue;
-            }
-            const key = toDateKey(date);
-            const list = map.get(key) ?? [];
-            list.push(post);
-            map.set(key, list);
+            const list = map.get(item.date) ?? [];
+            list.push(item);
+            map.set(item.date, list);
         }
 
         return map;
-    }, [posts]);
+    }, [events]);
 
     const calendarDays = useMemo(() => {
         if (mode === 'week') {
             const start = getMondayStart(cursor);
+
             return Array.from({ length: 7 }, (_, i) => {
                 const d = new Date(start);
                 d.setDate(start.getDate() + i);
+
                 return d;
             });
         }
@@ -118,6 +93,7 @@ export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
         return Array.from({ length: 42 }, (_, i) => {
             const d = new Date(gridStart);
             d.setDate(gridStart.getDate() + i);
+
             return d;
         });
     }, [cursor, mode]);
@@ -130,6 +106,7 @@ export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
                 day: 'numeric',
                 month: 'short',
             });
+
             return `${fmt.format(first)} – ${fmt.format(last)} ${last.getFullYear()}`;
         }
 
@@ -147,11 +124,12 @@ export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
             } else {
                 next.setMonth(prev.getMonth() + direction);
             }
+
             return next;
         });
     };
 
-    const selectedDayPosts = postsByDate.get(selectedMobileDate) ?? [];
+    const selectedDayEvents = eventsByDate.get(selectedMobileDate) ?? [];
 
     return (
         <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
@@ -197,7 +175,7 @@ export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
                     </div>
                 </div>
 
-                {/* Month/Week switcher (desktop + mobile) */}
+                {/* Month/Week switcher */}
                 <div className="inline-flex w-full items-center gap-1 rounded-lg border border-border bg-background p-0.5 sm:w-auto">
                     <button
                         type="button"
@@ -248,7 +226,7 @@ export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
                         const isCurrentMonth =
                             mode === 'week' ||
                             day.getMonth() === cursor.getMonth();
-                        const dayPosts = postsByDate.get(key) ?? [];
+                        const dayEvents = eventsByDate.get(key) ?? [];
 
                         return (
                             <button
@@ -270,15 +248,15 @@ export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
                                     {day.getDate()}
                                 </span>
                                 <span className="flex h-1.5 items-center gap-0.5">
-                                    {dayPosts.slice(0, 3).map((post) => (
+                                    {dayEvents.slice(0, 3).map((item) => (
                                         <span
-                                            key={post.id}
+                                            key={item.id}
                                             className={cn(
                                                 'size-1.5 rounded-full',
                                                 isSelected
                                                     ? 'bg-white'
-                                                    : PILLAR_DOT_CLASSES[
-                                                          post.pillar
+                                                    : CALENDAR_SOURCE_DOT_CLASSES[
+                                                          item.source
                                                       ],
                                             )}
                                         />
@@ -297,7 +275,7 @@ export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
                                 {formatLongDate(selectedMobileDate)}
                             </p>
                             <p className="text-[11px] text-muted-foreground">
-                                {selectedDayPosts.length} jadwal konten
+                                {selectedDayEvents.length} agenda
                             </p>
                         </div>
                         <Button
@@ -307,59 +285,68 @@ export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
                             className="h-8 rounded-lg bg-primary px-3 text-xs text-primary-foreground hover:bg-[#1D4ED8]"
                         >
                             <Plus className="size-3.5" />
-                            Tambah
+                            Event
                         </Button>
                     </div>
 
-                    {selectedDayPosts.length === 0 ? (
+                    {selectedDayEvents.length === 0 ? (
                         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card px-4 py-6 text-center">
                             <Calendar
                                 className="size-5 text-muted-foreground"
                                 strokeWidth={1.5}
                             />
                             <p className="mt-2 text-xs text-muted-foreground">
-                                Belum ada jadwal di tanggal ini.
+                                Belum ada agenda di tanggal ini.
                             </p>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-2">
-                            {selectedDayPosts.map((post) => (
+                            {selectedDayEvents.map((item) => (
                                 <button
-                                    key={post.id}
+                                    key={item.id}
                                     type="button"
-                                    onClick={() => onSelectPost(post)}
+                                    onClick={() => onSelectEvent(item)}
                                     className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3 text-left shadow-xs transition-colors active:bg-muted/50"
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <span
                                             className={cn(
-                                                'inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium',
-                                                IG_PILLAR_BADGE_CLASSES[
-                                                    post.pillar
+                                                'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium',
+                                                CALENDAR_SOURCE_CHIP_CLASSES[
+                                                    item.source
                                                 ],
                                             )}
                                         >
-                                            {IG_PILLAR_LABELS[post.pillar]}
-                                        </span>
-                                        <StatusBadge
-                                            status={post.status}
-                                            label={
-                                                IG_STATUS_LABELS[post.status]
+                                            <span
+                                                className={cn(
+                                                    'size-1.5 rounded-full',
+                                                    CALENDAR_SOURCE_DOT_CLASSES[
+                                                        item.source
+                                                    ],
+                                                )}
+                                            />
+                                            {
+                                                CALENDAR_SOURCE_LABELS[
+                                                    item.source
+                                                ]
                                             }
-                                        />
+                                        </span>
+                                        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                            {item.status_label}
+                                        </span>
                                     </div>
                                     <p className="text-sm font-semibold text-foreground">
-                                        {post.title}
+                                        {item.title}
                                     </p>
                                     <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-                                        <span>
-                                            {IG_FORMAT_LABELS[post.format]} ·{' '}
-                                            {post.media.length} slide
+                                        <span className="truncate">
+                                            {item.subtitle}
                                         </span>
-                                        <span>
-                                            {formatTimeWib(post.scheduled_at)}{' '}
-                                            WIB
-                                        </span>
+                                        {item.time && (
+                                            <span className="shrink-0">
+                                                {item.time} WIB
+                                            </span>
+                                        )}
                                     </div>
                                 </button>
                             ))}
@@ -375,7 +362,7 @@ export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
                     const isToday = key === todayKey;
                     const isCurrentMonth =
                         mode === 'week' || day.getMonth() === cursor.getMonth();
-                    const dayPosts = postsByDate.get(key) ?? [];
+                    const dayEvents = eventsByDate.get(key) ?? [];
 
                     return (
                         <div
@@ -391,8 +378,8 @@ export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
                             className={cn(
                                 'group flex cursor-pointer flex-col gap-1.5 p-2 transition-colors hover:bg-muted/40',
                                 mode === 'week'
-                                    ? 'min-h-[260px]'
-                                    : 'min-h-[112px]',
+                                    ? 'min-h-[280px]'
+                                    : 'min-h-[120px]',
                                 !isCurrentMonth &&
                                     'bg-muted/25 text-muted-foreground/60',
                             )}
@@ -412,40 +399,54 @@ export function IgCalendarView({ posts, onSelectPost, onSelectDate }: Props) {
                                 </span>
                                 <span
                                     className="flex size-5 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-muted hover:text-foreground"
-                                    title="Tambah jadwal pada tanggal ini"
+                                    title="Tambah event pada tanggal ini"
                                 >
                                     <Plus className="size-3.5" />
                                 </span>
                             </div>
 
                             <div className="flex flex-col gap-1">
-                                {dayPosts.map((post) => (
+                                {dayEvents.map((item) => (
                                     <button
-                                        key={post.id}
+                                        key={item.id}
                                         type="button"
                                         onClick={(event) => {
                                             event.stopPropagation();
-                                            onSelectPost(post);
+                                            onSelectEvent(item);
                                         }}
                                         className={cn(
                                             'flex w-full flex-col rounded-md px-2 py-1 text-left transition-opacity hover:opacity-85',
-                                            IG_PILLAR_BADGE_CLASSES[
-                                                post.pillar
+                                            CALENDAR_SOURCE_CHIP_CLASSES[
+                                                item.source
                                             ],
                                         )}
                                     >
-                                        <span className="truncate text-[11px] leading-tight font-semibold">
-                                            {post.title}
-                                        </span>
-                                        <span className="mt-0.5 flex items-center justify-between text-[10px] opacity-80 tabular-nums">
-                                            <span>
-                                                {IG_FORMAT_LABELS[post.format]}
-                                            </span>
-                                            <span>
-                                                {formatTimeWib(
-                                                    post.scheduled_at,
+                                        <span className="flex items-center gap-1.5 truncate text-[11px] leading-tight font-semibold">
+                                            <span
+                                                className={cn(
+                                                    'size-1.5 shrink-0 rounded-full',
+                                                    CALENDAR_SOURCE_DOT_CLASSES[
+                                                        item.source
+                                                    ],
                                                 )}
+                                            />
+                                            <span className="truncate">
+                                                {item.title}
                                             </span>
+                                        </span>
+                                        <span className="mt-0.5 flex items-center justify-between gap-1 text-[10px] opacity-80 tabular-nums">
+                                            <span className="truncate">
+                                                {
+                                                    CALENDAR_SOURCE_LABELS[
+                                                        item.source
+                                                    ]
+                                                }
+                                            </span>
+                                            {item.time && (
+                                                <span className="shrink-0">
+                                                    {item.time}
+                                                </span>
+                                            )}
                                         </span>
                                     </button>
                                 ))}

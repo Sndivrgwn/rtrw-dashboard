@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     Calendar,
     CalendarDays,
@@ -12,11 +12,11 @@ import {
     Search,
     SquareKanban,
 } from 'lucide-react';
-import { type DragEvent, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { updateStatus } from '@/actions/App/Http/Controllers/IgPostController';
 import { downloadZip } from '@/actions/App/Http/Controllers/IgPostMediaController';
-import { IgCalendarView } from '@/components/ig-scheduler/ig-calendar-view';
+import { KanbanBoard } from '@/components/board/kanban-board';
 import { IgPostDrawer } from '@/components/ig-scheduler/ig-post-drawer';
 import { StatusBadge } from '@/components/status-badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -32,6 +32,7 @@ import {
 import { useClipboard } from '@/hooks/use-clipboard';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
+import { index as calendarIndex } from '@/routes/calendar';
 import { index as igSchedulerIndex } from '@/routes/ig-scheduler';
 import {
     IG_FORMAT_LABELS,
@@ -54,7 +55,7 @@ type Props = {
     filters: IgSchedulerFilters;
 };
 
-type ViewTab = 'overview' | 'calendar' | 'board' | 'assets';
+type ViewTab = 'overview' | 'board' | 'assets';
 
 function formatScheduledWib(iso: string | null): string {
     if (!iso) {
@@ -93,10 +94,6 @@ export default function IgSchedulerIndex({
         string | null
     >(null);
     const [searchQuery, setSearchQuery] = useState(filters.search);
-    const [draggingPostId, setDraggingPostId] = useState<number | null>(null);
-    const [dragOverStatus, setDragOverStatus] = useState<IgPostStatus | null>(
-        null,
-    );
     const [pendingStatuses, setPendingStatuses] = useState<
         Record<number, IgPostStatus>
     >({});
@@ -182,29 +179,11 @@ export default function IgSchedulerIndex({
         }
     };
 
-    const handleDropOnStatus = (
-        event: DragEvent<HTMLDivElement>,
+    const handleMovePostToStatus = (
+        post: IgPostItem,
         targetStatus: IgPostStatus,
     ) => {
-        event.preventDefault();
-        setDragOverStatus(null);
-
-        const transferredId = Number(event.dataTransfer.getData('text/plain'));
-        const postId =
-            draggingPostId ??
-            (Number.isFinite(transferredId) && transferredId > 0
-                ? transferredId
-                : null);
-
-        setDraggingPostId(null);
-
-        if (postId === null) {
-            return;
-        }
-
-        const post = displayPosts.find((item) => item.id === postId);
-
-        if (!post || post.status === targetStatus) {
+        if (post.status === targetStatus) {
             return;
         }
 
@@ -277,14 +256,32 @@ export default function IgSchedulerIndex({
                         </p>
                     </div>
 
-                    <Button
-                        type="button"
-                        onClick={() => openCreateDrawer()}
-                        className="h-9 rounded-lg bg-primary px-4 text-primary-foreground shadow-xs hover:bg-[#1D4ED8]"
-                    >
-                        <Plus className="size-4" strokeWidth={2} />
-                        Create Post
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="h-9 rounded-lg px-3 text-xs font-medium"
+                        >
+                            <Link
+                                href={calendarIndex({
+                                    query: { preset: 'ig' },
+                                })}
+                                prefetch
+                            >
+                                <CalendarDays className="size-4" />
+                                Lihat di Kalender
+                            </Link>
+                        </Button>
+
+                        <Button
+                            type="button"
+                            onClick={() => openCreateDrawer()}
+                            className="h-9 rounded-lg bg-primary px-4 text-primary-foreground shadow-xs hover:bg-[#1D4ED8]"
+                        >
+                            <Plus className="size-4" strokeWidth={2} />
+                            Create Post
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Segmented Tabs + Filter Pills */}
@@ -302,19 +299,6 @@ export default function IgSchedulerIndex({
                         >
                             <LayoutList className="size-3.5" />
                             Overview
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('calendar')}
-                            className={cn(
-                                'inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors',
-                                activeTab === 'calendar'
-                                    ? 'bg-muted font-semibold text-foreground'
-                                    : 'text-muted-foreground hover:text-foreground',
-                            )}
-                        >
-                            <CalendarDays className="size-3.5" />
-                            Calendar
                         </button>
                         <button
                             type="button"
@@ -643,148 +627,63 @@ export default function IgSchedulerIndex({
                     </section>
                 )}
 
-                {/* CALENDAR TAB: Monthly & Weekly Grid */}
-                {activeTab === 'calendar' && (
-                    <IgCalendarView
-                        posts={displayPosts}
-                        onSelectPost={openEditDrawer}
-                        onSelectDate={(dateIso) => openCreateDrawer(dateIso)}
-                    />
-                )}
-
-                {/* BOARD / PIPELINE TAB: Kanban with Drag-and-Drop */}
+                {/* BOARD / PIPELINE TAB: Reusable Kanban with Drag-and-Drop */}
                 {activeTab === 'board' && (
-                    <section className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:pb-0 xl:grid-cols-5">
-                        {IG_STATUS_ORDER.map((status) => {
-                            const columnPosts = displayPosts.filter(
-                                (post) => post.status === status,
-                            );
-
-                            return (
-                                <div
-                                    key={status}
-                                    onDragOver={(event) => {
-                                        event.preventDefault();
-                                        event.dataTransfer.dropEffect = 'move';
-                                        if (dragOverStatus !== status) {
-                                            setDragOverStatus(status);
-                                        }
-                                    }}
-                                    onDragLeave={(event) => {
-                                        if (
-                                            !event.currentTarget.contains(
-                                                event.relatedTarget as Node | null,
-                                            )
-                                        ) {
-                                            setDragOverStatus((current) =>
-                                                current === status
-                                                    ? null
-                                                    : current,
-                                            );
-                                        }
-                                    }}
-                                    onDrop={(event) =>
-                                        handleDropOnStatus(event, status)
-                                    }
-                                    className={cn(
-                                        'flex min-h-[340px] w-[275px] shrink-0 snap-start flex-col rounded-xl border border-border bg-muted/40 p-3 transition-colors md:min-h-[360px] md:w-auto',
-                                        dragOverStatus === status &&
-                                            'border-primary bg-primary/5',
+                    <section>
+                        <KanbanBoard
+                            columns={IG_STATUS_ORDER.map((status) => ({
+                                id: status,
+                                header: (
+                                    <StatusBadge
+                                        status={status}
+                                        label={IG_STATUS_LABELS[status]}
+                                    />
+                                ),
+                            }))}
+                            items={displayPosts}
+                            getItemId={(post) => post.id}
+                            getItemStatus={(post) => post.status}
+                            onMoveItem={handleMovePostToStatus}
+                            onCardClick={openEditDrawer}
+                            emptyText="Belum ada konten"
+                            gridClassName="md:grid-cols-2 xl:grid-cols-5"
+                            columnClassName="min-h-[340px] md:min-h-[360px]"
+                            renderCard={(post) => (
+                                <>
+                                    {post.media[0] && (
+                                        <div className="mb-2.5 aspect-video overflow-hidden rounded-lg bg-muted">
+                                            <img
+                                                src={post.media[0].url}
+                                                alt={post.title}
+                                                draggable={false}
+                                                className="size-full object-cover"
+                                            />
+                                        </div>
                                     )}
-                                >
-                                    <div className="mb-3 flex items-center justify-between px-1">
-                                        <StatusBadge
-                                            status={status}
-                                            label={IG_STATUS_LABELS[status]}
-                                        />
-                                        <span className="text-xs font-semibold text-muted-foreground tabular-nums">
-                                            {columnPosts.length}
+                                    <span
+                                        className={cn(
+                                            'inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium',
+                                            IG_PILLAR_BADGE_CLASSES[
+                                                post.pillar
+                                            ],
+                                        )}
+                                    >
+                                        {IG_PILLAR_LABELS[post.pillar]}
+                                    </span>
+                                    <p className="mt-2 line-clamp-2 text-xs font-semibold text-foreground">
+                                        {post.title}
+                                    </p>
+                                    <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
+                                        <span>
+                                            {IG_FORMAT_LABELS[post.format]}
+                                        </span>
+                                        <span className="tabular-nums">
+                                            {post.media.length} slide
                                         </span>
                                     </div>
-
-                                    <div className="flex flex-1 flex-col gap-2.5">
-                                        {columnPosts.map((post) => (
-                                            <div
-                                                key={post.id}
-                                                draggable
-                                                onDragStart={(event) => {
-                                                    event.dataTransfer.setData(
-                                                        'text/plain',
-                                                        String(post.id),
-                                                    );
-                                                    event.dataTransfer.effectAllowed =
-                                                        'move';
-                                                    setDraggingPostId(post.id);
-                                                }}
-                                                onDragEnd={() => {
-                                                    setDraggingPostId(null);
-                                                    setDragOverStatus(null);
-                                                }}
-                                                onClick={() =>
-                                                    openEditDrawer(post)
-                                                }
-                                                role="button"
-                                                tabIndex={0}
-                                                onKeyDown={(e) => {
-                                                    if (e.key === 'Enter') {
-                                                        openEditDrawer(post);
-                                                    }
-                                                }}
-                                                className={cn(
-                                                    'cursor-grab rounded-xl border border-border bg-card p-3.5 shadow-xs transition-all hover:border-slate-300 active:cursor-grabbing dark:hover:border-slate-600',
-                                                    draggingPostId ===
-                                                        post.id && 'opacity-50',
-                                                )}
-                                            >
-                                                {post.media[0] && (
-                                                    <div className="mb-2.5 aspect-video overflow-hidden rounded-lg bg-muted">
-                                                        <img
-                                                            src={
-                                                                post.media[0]
-                                                                    .url
-                                                            }
-                                                            alt={post.title}
-                                                            draggable={false}
-                                                            className="size-full object-cover"
-                                                        />
-                                                    </div>
-                                                )}
-                                                <span
-                                                    className={cn(
-                                                        'inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium',
-                                                        IG_PILLAR_BADGE_CLASSES[
-                                                            post.pillar
-                                                        ],
-                                                    )}
-                                                >
-                                                    {
-                                                        IG_PILLAR_LABELS[
-                                                            post.pillar
-                                                        ]
-                                                    }
-                                                </span>
-                                                <p className="mt-2 line-clamp-2 text-xs font-semibold text-foreground">
-                                                    {post.title}
-                                                </p>
-                                                <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
-                                                    <span>
-                                                        {
-                                                            IG_FORMAT_LABELS[
-                                                                post.format
-                                                            ]
-                                                        }
-                                                    </span>
-                                                    <span className="tabular-nums">
-                                                        {post.media.length}{' '}
-                                                        slide
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            );
-                        })}
+                                </>
+                            )}
+                        />
                     </section>
                 )}
 

@@ -1,5 +1,6 @@
 import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
 import {
+    CalendarDays,
     ExternalLink,
     Eye,
     FileText,
@@ -38,6 +39,7 @@ import {
 import { useInitials } from '@/hooks/use-initials';
 import { dashboard } from '@/routes';
 import { index as blogIndex, show as blogShow } from '@/routes/blog';
+import { index as calendarIndex } from '@/routes/calendar';
 import {
     destroy as destroyCategory,
     store as storeCategory,
@@ -197,6 +199,22 @@ export default function PostsIndex({
                                 Lihat Blog Publik
                                 <ExternalLink className="size-3 opacity-60" />
                             </a>
+                        </Button>
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="h-9 rounded-lg"
+                        >
+                            <Link
+                                href={calendarIndex({
+                                    query: { preset: 'blog' },
+                                })}
+                                prefetch
+                            >
+                                <CalendarDays className="size-4" />
+                                Kalender
+                            </Link>
                         </Button>
                         <Button
                             type="button"

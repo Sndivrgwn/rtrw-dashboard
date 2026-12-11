@@ -254,15 +254,15 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
     const slugPreview = form.data.slug.trim() || 'slug-artikel-anda';
 
     return (
-        <div className="flex flex-col gap-6">
-            {/* Sticky Header Action Bar */}
-            <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-center">
-                <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
+            {/* Header Action Bar */}
+            <div className="flex flex-col justify-between gap-4 border-b border-border pb-4 sm:pb-5 lg:flex-row lg:items-center">
+                <div className="flex min-w-0 items-start gap-3 sm:items-center">
                     <Button
                         asChild
                         variant="outline"
                         size="icon"
-                        className="size-9 rounded-lg"
+                        className="size-9 shrink-0 rounded-lg"
                     >
                         <Link
                             href={postsIndex()}
@@ -271,9 +271,9 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                             <ArrowLeft className="size-4" />
                         </Link>
                     </Button>
-                    <div>
-                        <div className="flex items-center gap-2.5">
-                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                    <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
                                 {mode === 'create'
                                     ? 'Tulis Artikel Baru'
                                     : 'Edit Artikel'}
@@ -301,13 +301,13 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                     </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                     {mode === 'edit' && post && (
                         <Button
                             asChild
                             variant="outline"
                             size="sm"
-                            className="h-9 rounded-lg"
+                            className="h-9 w-full rounded-lg sm:w-auto"
                         >
                             <a
                                 href={blogShow.url(post.slug)}
@@ -327,14 +327,18 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                         size="sm"
                         disabled={form.processing}
                         onClick={() => handleSubmit('DRAFT')}
-                        className="h-9 rounded-lg"
+                        className={
+                            mode === 'create'
+                                ? 'h-9 w-full rounded-lg sm:w-auto'
+                                : 'h-9 w-full rounded-lg sm:w-auto'
+                        }
                     >
                         {form.processing && submittingStatus === 'DRAFT' ? (
                             <Loader2 className="size-4 animate-spin" />
                         ) : (
                             <Save className="size-4" />
                         )}
-                        Simpan sebagai Draft
+                        <span className="truncate">Simpan Draft</span>
                     </Button>
 
                     <Button
@@ -342,7 +346,11 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                         size="sm"
                         disabled={form.processing}
                         onClick={() => handleSubmit('PUBLISHED')}
-                        className="h-9 rounded-lg bg-primary text-primary-foreground shadow-xs hover:bg-[#1D4ED8]"
+                        className={
+                            mode === 'edit'
+                                ? 'col-span-2 h-9 w-full rounded-lg bg-primary text-primary-foreground shadow-xs hover:bg-[#1D4ED8] sm:col-span-1 sm:w-auto'
+                                : 'h-9 w-full rounded-lg bg-primary text-primary-foreground shadow-xs hover:bg-[#1D4ED8] sm:w-auto'
+                        }
                     >
                         {form.processing && submittingStatus === 'PUBLISHED' ? (
                             <Loader2 className="size-4 animate-spin" />
@@ -355,10 +363,10 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
             </div>
 
             {/* Main 2-Column Editor Layout */}
-            <div className="grid gap-6 lg:grid-cols-12">
+            <div className="grid min-w-0 grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-12">
                 {/* Left Column: Title, Slug, Rich Text Content, Excerpt */}
-                <div className="flex flex-col gap-6 lg:col-span-8">
-                    <div className="rounded-xl border border-border bg-card p-5 shadow-xs sm:p-6">
+                <div className="flex min-w-0 flex-col gap-5 sm:gap-6 lg:col-span-8">
+                    <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-6">
                         <div className="flex flex-col gap-5">
                             {/* Title */}
                             <div className="space-y-2">
@@ -380,7 +388,7 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
 
                             {/* Slug */}
                             <div className="space-y-2">
-                                <div className="flex items-center justify-between">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
                                     <Label htmlFor="post-slug">URL Slug</Label>
                                     <button
                                         type="button"
@@ -391,8 +399,8 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                                         Generate dari judul
                                     </button>
                                 </div>
-                                <div className="flex items-center overflow-hidden rounded-lg border border-input bg-background focus-within:ring-2 focus-within:ring-ring/40">
-                                    <span className="shrink-0 border-r border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                                <div className="flex min-w-0 items-center overflow-hidden rounded-lg border border-input bg-background focus-within:ring-2 focus-within:ring-ring/40">
+                                    <span className="shrink-0 border-r border-border bg-muted/50 px-2.5 py-2 text-xs text-muted-foreground sm:px-3">
                                         /blog/
                                     </span>
                                     <input
@@ -403,7 +411,7 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                                             handleSlugChange(e.target.value)
                                         }
                                         placeholder="judul-artikel-otomatis"
-                                        className="h-9 w-full bg-transparent px-3 text-sm text-foreground outline-none"
+                                        className="h-9 min-w-0 flex-1 bg-transparent px-3 text-sm text-foreground outline-none"
                                     />
                                 </div>
                                 <InputError message={form.errors.slug} />
@@ -452,7 +460,7 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                     </div>
 
                     {/* SEO Settings Card */}
-                    <div className="rounded-xl border border-border bg-card p-5 shadow-xs sm:p-6">
+                    <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-6">
                         <div className="mb-4">
                             <h2 className="text-sm font-semibold text-foreground">
                                 Pengaturan SEO (Opsional)
@@ -516,17 +524,17 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                             </div>
 
                             {/* Live Search Preview */}
-                            <div className="rounded-lg border border-border bg-muted/30 p-4">
+                            <div className="overflow-hidden rounded-lg border border-border bg-muted/30 p-3.5 sm:p-4">
                                 <p className="mb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                                     Pratinjau Hasil Pencarian
                                 </p>
                                 <p className="truncate text-xs text-emerald-700 dark:text-emerald-400">
                                     /blog/{slugPreview}
                                 </p>
-                                <p className="mt-0.5 line-clamp-1 text-base font-semibold text-blue-700 dark:text-blue-400">
+                                <p className="mt-0.5 line-clamp-1 break-words text-sm font-semibold text-blue-700 sm:text-base dark:text-blue-400">
                                     {seoTitlePreview}
                                 </p>
-                                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                                <p className="mt-1 line-clamp-2 break-words text-xs leading-relaxed text-muted-foreground">
                                     {seoDescPreview}
                                 </p>
                             </div>
@@ -535,9 +543,9 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                 </div>
 
                 {/* Right Column: Thumbnail, Category, Tags, Publish Date */}
-                <div className="flex flex-col gap-6 lg:col-span-4">
+                <div className="flex min-w-0 flex-col gap-5 sm:gap-6 lg:col-span-4">
                     {/* Featured Image / Thumbnail */}
-                    <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
+                    <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
                         <h2 className="text-sm font-semibold text-foreground">
                             Thumbnail / Featured Image
                         </h2>
@@ -547,17 +555,42 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
 
                         <div className="mt-4 space-y-3">
                             {thumbnailPreview ? (
-                                <div className="group relative overflow-hidden rounded-lg border border-border bg-muted">
-                                    <img
-                                        src={thumbnailPreview}
-                                        alt="Thumbnail preview"
-                                        className="aspect-video w-full object-cover"
-                                    />
-                                    <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+                                <div className="space-y-2">
+                                    <div className="group relative overflow-hidden rounded-lg border border-border bg-muted">
+                                        <img
+                                            src={thumbnailPreview}
+                                            alt="Thumbnail preview"
+                                            className="aspect-video w-full object-cover"
+                                        />
+                                        <div className="absolute inset-0 hidden items-center justify-center gap-2 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 sm:flex">
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="secondary"
+                                                onClick={() =>
+                                                    thumbnailInputRef.current?.click()
+                                                }
+                                            >
+                                                <Upload className="size-3.5" />
+                                                Ganti
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="destructive"
+                                                onClick={handleRemoveThumbnail}
+                                            >
+                                                <Trash2 className="size-3.5" />
+                                                Hapus
+                                            </Button>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2 sm:hidden">
                                         <Button
                                             type="button"
                                             size="sm"
-                                            variant="secondary"
+                                            variant="outline"
+                                            className="h-8 w-full text-xs"
                                             onClick={() =>
                                                 thumbnailInputRef.current?.click()
                                             }
@@ -569,6 +602,7 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                                             type="button"
                                             size="sm"
                                             variant="destructive"
+                                            className="h-8 w-full text-xs"
                                             onClick={handleRemoveThumbnail}
                                         >
                                             <Trash2 className="size-3.5" />
@@ -644,7 +678,7 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                     </div>
 
                     {/* Category & Tags */}
-                    <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
+                    <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
                         <h2 className="text-sm font-semibold text-foreground">
                             Taksonomi &amp; Publikasi
                         </h2>
@@ -696,7 +730,7 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                             {/* Tags */}
                             <div className="space-y-2">
                                 <Label htmlFor="post-tags">Tags</Label>
-                                <div className="flex gap-2">
+                                <div className="flex min-w-0 gap-2">
                                     <Input
                                         id="post-tags"
                                         value={tagInput}
@@ -713,7 +747,7 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                                             }
                                         }}
                                         placeholder="Ketik tag lalu tekan Enter..."
-                                        className="h-9 text-sm"
+                                        className="h-9 min-w-0 flex-1 text-sm"
                                     />
                                     <Button
                                         type="button"
@@ -767,6 +801,7 @@ export function PostForm({ mode, post, categories }: PostFormProps) {
                                             e.target.value,
                                         )
                                     }
+                                    className="w-full max-w-full"
                                 />
                                 <p className="text-[11px] text-muted-foreground">
                                     Jika kosong, otomatis diisi waktu saat Anda

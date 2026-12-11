@@ -89,7 +89,7 @@ export function RichTextEditor({
         content: value,
         editorProps: {
             attributes: {
-                class: 'prose prose-slate dark:prose-invert max-w-none min-h-[360px] px-4 py-3.5 text-sm leading-relaxed focus:outline-none',
+                class: 'prose prose-slate dark:prose-invert max-w-none min-h-[240px] sm:min-h-[360px] px-3.5 py-3 sm:px-4 sm:py-3.5 text-sm leading-relaxed break-words focus:outline-none [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_code]:break-words [&_table]:block [&_table]:overflow-x-auto',
             },
         },
         onUpdate({ editor: currentEditor }) {
@@ -190,19 +190,19 @@ export function RichTextEditor({
 
     const toolbarBtnClass = (active: boolean) =>
         cn(
-            'inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+            'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
             active && 'bg-primary/10 text-primary',
         );
 
     return (
         <div
             className={cn(
-                'overflow-hidden rounded-xl border bg-card transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15',
+                'min-w-0 overflow-hidden rounded-xl border bg-card transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15',
                 error ? 'border-destructive' : 'border-border',
             )}
         >
             {/* Toolbar */}
-            <div className="flex flex-wrap items-center gap-1 border-b border-border bg-muted/40 px-2.5 py-2">
+            <div className="flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-border bg-muted/40 px-2 py-2 sm:flex-wrap sm:overflow-visible sm:px-2.5">
                 <button
                     type="button"
                     onClick={() =>
@@ -243,7 +243,7 @@ export function RichTextEditor({
                     <Heading3 className="size-4" />
                 </button>
 
-                <span className="mx-1 h-5 w-px bg-border" />
+                <span className="mx-1 h-5 w-px shrink-0 bg-border" />
 
                 <button
                     type="button"
@@ -282,7 +282,7 @@ export function RichTextEditor({
                     <Code className="size-4" />
                 </button>
 
-                <span className="mx-1 h-5 w-px bg-border" />
+                <span className="mx-1 h-5 w-px shrink-0 bg-border" />
 
                 <button
                     type="button"
@@ -329,7 +329,7 @@ export function RichTextEditor({
                     <Minus className="size-4" />
                 </button>
 
-                <span className="mx-1 h-5 w-px bg-border" />
+                <span className="mx-1 h-5 w-px shrink-0 bg-border" />
 
                 <button
                     type="button"
@@ -377,7 +377,7 @@ export function RichTextEditor({
                         setShowImageUrlInput((prev) => !prev);
                     }}
                     className={cn(
-                        'rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+                        'shrink-0 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
                         showImageUrlInput && 'bg-primary/10 text-primary',
                     )}
                     title="Sisipkan Gambar dari URL"
@@ -398,7 +398,7 @@ export function RichTextEditor({
                     }}
                 />
 
-                <div className="ml-auto flex items-center gap-1">
+                <div className="ml-auto flex shrink-0 items-center gap-1">
                     <button
                         type="button"
                         onClick={() => editor.chain().focus().undo().run()}
@@ -430,13 +430,13 @@ export function RichTextEditor({
 
             {/* Inline Link Input Bar */}
             {showLinkInput && (
-                <div className="flex items-center gap-2 border-b border-border bg-muted/20 px-3 py-2">
+                <div className="flex flex-col gap-2 border-b border-border bg-muted/20 px-3 py-2 sm:flex-row sm:items-center">
                     <Input
                         type="url"
                         value={linkUrl}
                         onChange={(e) => setLinkUrl(e.target.value)}
                         placeholder="https://contoh.com/referensi"
-                        className="h-8 flex-1 text-xs"
+                        className="h-8 min-w-0 flex-1 text-xs"
                         onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                                 e.preventDefault();
@@ -444,35 +444,37 @@ export function RichTextEditor({
                             }
                         }}
                     />
-                    <Button
-                        type="button"
-                        size="sm"
-                        className="h-8 text-xs"
-                        onClick={handleApplyLink}
-                    >
-                        Terapkan
-                    </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-xs"
-                        onClick={() => setShowLinkInput(false)}
-                    >
-                        Batal
-                    </Button>
+                    <div className="flex items-center justify-end gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            className="h-8 text-xs"
+                            onClick={handleApplyLink}
+                        >
+                            Terapkan
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-8 text-xs"
+                            onClick={() => setShowLinkInput(false)}
+                        >
+                            Batal
+                        </Button>
+                    </div>
                 </div>
             )}
 
             {/* Inline Image URL Input Bar */}
             {showImageUrlInput && (
-                <div className="flex items-center gap-2 border-b border-border bg-muted/20 px-3 py-2">
+                <div className="flex flex-col gap-2 border-b border-border bg-muted/20 px-3 py-2 sm:flex-row sm:items-center">
                     <Input
                         type="url"
                         value={imageUrl}
                         onChange={(e) => setImageUrl(e.target.value)}
                         placeholder="https://contoh.com/gambar.webp"
-                        className="h-8 flex-1 text-xs"
+                        className="h-8 min-w-0 flex-1 text-xs"
                         onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                                 e.preventDefault();
@@ -480,28 +482,30 @@ export function RichTextEditor({
                             }
                         }}
                     />
-                    <Button
-                        type="button"
-                        size="sm"
-                        className="h-8 text-xs"
-                        onClick={handleInsertImageUrl}
-                    >
-                        Sisipkan
-                    </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-xs"
-                        onClick={() => setShowImageUrlInput(false)}
-                    >
-                        Batal
-                    </Button>
+                    <div className="flex items-center justify-end gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            className="h-8 text-xs"
+                            onClick={handleInsertImageUrl}
+                        >
+                            Sisipkan
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-8 text-xs"
+                            onClick={() => setShowImageUrlInput(false)}
+                        >
+                            Batal
+                        </Button>
+                    </div>
                 </div>
             )}
 
             {/* Editor Surface */}
-            <EditorContent editor={editor} />
+            <EditorContent editor={editor} className="min-w-0 overflow-x-hidden" />
         </div>
     );
 }

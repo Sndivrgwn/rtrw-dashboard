@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     BookOpen,
+    CalendarDays,
     CalendarRange,
     FolderKanban,
     LayoutGrid,
@@ -41,6 +42,7 @@ import { useFlashToast } from '@/hooks/use-flash-toast';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { dashboard, logout } from '@/routes';
+import { index as calendarIndex } from '@/routes/calendar';
 import { index as postsIndex } from '@/routes/dashboard/posts';
 import { api as apiDocs } from '@/routes/doc';
 import { index as igSchedulerIndex } from '@/routes/ig-scheduler';
@@ -54,6 +56,11 @@ const mainNavItems: NavItem[] = [
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Kalender',
+        href: calendarIndex(),
+        icon: CalendarDays,
     },
     {
         title: 'Blog & Berita',
@@ -430,7 +437,7 @@ export default function AppSidebarLayout({
                 </header>
 
                 {/* Page Content */}
-                <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 md:px-8 md:py-8">
+                <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col px-4 py-6 md:px-8 md:py-8">
                     {children}
                 </main>
             </div>

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApiDocsController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IgPostController;
@@ -27,6 +28,13 @@ Route::prefix('doc')->name('doc.')->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::prefix('calendar')->name('calendar.')->group(function () {
+        Route::get('/', [CalendarController::class, 'index'])->name('index');
+        Route::post('/events', [CalendarController::class, 'store'])->name('events.store');
+        Route::put('/events/{calendarEvent}', [CalendarController::class, 'update'])->name('events.update');
+        Route::delete('/events/{calendarEvent}', [CalendarController::class, 'destroy'])->name('events.destroy');
+    });
 
     Route::prefix('dashboard/posts')->name('dashboard.posts.')->group(function () {
         Route::get('/', [PostController::class, 'index'])->name('index');

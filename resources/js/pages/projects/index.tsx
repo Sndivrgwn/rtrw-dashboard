@@ -1,6 +1,7 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Calendar,
+    CalendarDays,
     CheckCircle2,
     Circle,
     Clock,
@@ -8,8 +9,10 @@ import {
     FolderKanban,
     Gamepad2,
     Globe,
+    LayoutList,
     Pencil,
     Plus,
+    SquareKanban,
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -18,6 +21,7 @@ import {
     store as storeTask,
     updateStatus as updateTaskStatus,
 } from '@/actions/App/Http/Controllers/TaskController';
+import { KanbanBoard } from '@/components/board/kanban-board';
 import { ProjectDrawer } from '@/components/projects/project-drawer';
 import { StatusBadge } from '@/components/status-badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -32,6 +36,7 @@ import {
 } from '@/components/ui/select';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
+import { index as calendarIndex } from '@/routes/calendar';
 import { index as projectsIndex } from '@/routes/projects';
 import type { IgTeamMember } from '@/types/ig-post';
 import {
@@ -118,6 +123,7 @@ export default function ProjectsIndex({
     const [editingProject, setEditingProject] = useState<ProjectItem | null>(
         null,
     );
+    const [taskView, setTaskView] = useState<'list' | 'board'>('list');
 
     const quickTaskForm = useForm({
         title: '',
@@ -256,17 +262,34 @@ export default function ProjectsIndex({
                             beserta tugas harian tim RTRw Studio.
                         </p>
                     </div>
-                    <Button
-                        type="button"
-                        onClick={() => {
-                            setEditingProject(null);
-                            setDrawerOpen(true);
-                        }}
-                        className="h-9 rounded-lg bg-primary px-4 text-primary-foreground shadow-xs hover:bg-[#1D4ED8]"
-                    >
-                        <Plus className="size-4" strokeWidth={2} />
-                        New Project
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="h-9 rounded-lg px-3 text-xs font-medium"
+                        >
+                            <Link
+                                href={calendarIndex({
+                                    query: { preset: 'projects' },
+                                })}
+                                prefetch
+                            >
+                                <CalendarDays className="size-4" />
+                                Lihat di Kalender
+                            </Link>
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={() => {
+                                setEditingProject(null);
+                                setDrawerOpen(true);
+                            }}
+                            className="h-9 rounded-lg bg-primary px-4 text-primary-foreground shadow-xs hover:bg-[#1D4ED8]"
+                        >
+                            <Plus className="size-4" strokeWidth={2} />
+                            New Project
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Direktori Proyek (Card Grid View) */}
@@ -460,6 +483,35 @@ export default function ProjectsIndex({
                         </div>
 
                         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+                            <div className="col-span-2 inline-flex items-center gap-1 rounded-lg border border-border bg-background p-0.5 sm:col-span-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setTaskView('list')}
+                                    className={cn(
+                                        'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors sm:flex-none',
+                                        taskView === 'list'
+                                            ? 'bg-card font-semibold text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground',
+                                    )}
+                                >
+                                    <LayoutList className="size-3.5" />
+                                    List
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setTaskView('board')}
+                                    className={cn(
+                                        'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors sm:flex-none',
+                                        taskView === 'board'
+                                            ? 'bg-card font-semibold text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground',
+                                    )}
+                                >
+                                    <SquareKanban className="size-3.5" />
+                                    Board
+                                </button>
+                            </div>
+
                             <Select
                                 value={filters.assignee}
                                 onValueChange={(value) =>
@@ -631,10 +683,127 @@ export default function ProjectsIndex({
                         </form>
                     )}
 
-                    {/* Borderless Task Rows */}
+                    {/* Task List or Kanban Board */}
                     {tasks.length === 0 ? (
                         <div className="px-6 py-12 text-center text-sm text-muted-foreground">
                             Tidak ada tugas yang cocok dengan filter saat ini.
+                        </div>
+                    ) : taskView === 'board' ? (
+                        <div className="p-4 sm:p-5">
+                            <KanbanBoard
+                                columns={(
+                                    ['todo', 'doing', 'done'] as TaskStatus[]
+                                ).map((status) => ({
+                                    id: status,
+                                    header: (
+                                        <span
+                                            className={cn(
+                                                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
+                                                getTaskStatusPillClasses(
+                                                    status,
+                                                ),
+                                            )}
+                                        >
+                                            <span className="size-1.5 rounded-full bg-current opacity-80" />
+                                            {TASK_STATUS_LABELS[status]}
+                                        </span>
+                                    ),
+                                }))}
+                                items={tasks}
+                                getItemId={(task) => task.id}
+                                getItemStatus={(task) => task.status}
+                                onMoveItem={(task, targetStatus) =>
+                                    updateTaskStatusOptimistic(
+                                        task,
+                                        targetStatus,
+                                    )
+                                }
+                                emptyText="Tidak ada tugas di kolom ini"
+                                gridClassName="md:grid-cols-3"
+                                renderCard={(task) => {
+                                    const urgent = isDueSoon(
+                                        task.due_date,
+                                        task.status,
+                                    );
+
+                                    return (
+                                        <div className="flex flex-col gap-2.5">
+                                            <div className="flex items-start justify-between gap-2">
+                                                {task.project ? (
+                                                    <span className="inline-flex max-w-[180px] truncate rounded-md bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                                        {task.project.name}
+                                                    </span>
+                                                ) : (
+                                                    <span />
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDeleteTask(task);
+                                                    }}
+                                                    aria-label="Hapus task"
+                                                    className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                                                >
+                                                    <Trash2 className="size-3.5" />
+                                                </button>
+                                            </div>
+
+                                            <p
+                                                className={cn(
+                                                    'text-xs leading-snug font-semibold text-foreground',
+                                                    task.status === 'done' &&
+                                                        'text-muted-foreground line-through',
+                                                )}
+                                            >
+                                                {task.title}
+                                            </p>
+
+                                            <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-muted-foreground">
+                                                <span
+                                                    className={cn(
+                                                        'inline-flex items-center gap-1 tabular-nums',
+                                                        urgent &&
+                                                            'font-medium text-amber-600 dark:text-amber-400',
+                                                    )}
+                                                >
+                                                    <Calendar className="size-3" />
+                                                    {formatDateShort(
+                                                        task.due_date,
+                                                    )}
+                                                </span>
+
+                                                {task.assignee && (
+                                                    <Avatar
+                                                        className="size-6 border border-border"
+                                                        title={
+                                                            task.assignee.name
+                                                        }
+                                                    >
+                                                        <AvatarImage
+                                                            src={
+                                                                task.assignee
+                                                                    .avatar_path ??
+                                                                undefined
+                                                            }
+                                                            alt={
+                                                                task.assignee
+                                                                    .name
+                                                            }
+                                                        />
+                                                        <AvatarFallback className="bg-primary/10 text-[9px] font-semibold text-primary">
+                                                            {getInitials(
+                                                                task.assignee
+                                                                    .name,
+                                                            )}
+                                                        </AvatarFallback>
+                                                    </Avatar>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                }}
+                            />
                         </div>
                     ) : (
                         <div className="divide-y divide-slate-100 dark:divide-slate-800">

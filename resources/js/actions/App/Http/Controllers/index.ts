@@ -2,6 +2,7 @@ import Api from './Api'
 import BlogController from './BlogController'
 import ApiDocsController from './ApiDocsController'
 import DashboardController from './DashboardController'
+import CalendarController from './CalendarController'
 import PostController from './PostController'
 import CategoryController from './CategoryController'
 import IgPostController from './IgPostController'
@@ -16,6 +17,7 @@ const Controllers = {
 BlogController: Object.assign(BlogController, BlogController),
 ApiDocsController: Object.assign(ApiDocsController, ApiDocsController),
 DashboardController: Object.assign(DashboardController, DashboardController),
+CalendarController: Object.assign(CalendarController, CalendarController),
 PostController: Object.assign(PostController, PostController),
 CategoryController: Object.assign(CategoryController, CategoryController),
 IgPostController: Object.assign(IgPostController, IgPostController),
