@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Controllers\ApiDocsController;
+use App\Http\Controllers\BlogController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IgPostController;
 use App\Http\Controllers\IgPostMediaController;
+use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\StudioSettingController;
 use App\Http\Controllers\TaskController;
@@ -11,8 +15,33 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
+Route::prefix('blog')->name('blog.')->group(function () {
+    Route::get('/', [BlogController::class, 'index'])->name('index');
+    Route::get('/{slug}', [BlogController::class, 'show'])->name('show');
+});
+
+Route::prefix('doc')->name('doc.')->group(function () {
+    Route::get('/api', [ApiDocsController::class, 'index'])->name('api');
+    Route::get('/api/openapi.json', [ApiDocsController::class, 'openapi'])->name('api.openapi');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::prefix('dashboard/posts')->name('dashboard.posts.')->group(function () {
+        Route::get('/', [PostController::class, 'index'])->name('index');
+        Route::get('/create', [PostController::class, 'create'])->name('create');
+        Route::post('/', [PostController::class, 'store'])->name('store');
+        Route::get('/{post}/edit', [PostController::class, 'edit'])->name('edit');
+        Route::put('/{post}', [PostController::class, 'update'])->name('update');
+        Route::delete('/{post}', [PostController::class, 'destroy'])->name('destroy');
+        Route::post('/upload-image', [PostController::class, 'uploadImage'])->name('upload-image');
+    });
+
+    Route::prefix('dashboard/categories')->name('dashboard.categories.')->group(function () {
+        Route::post('/', [CategoryController::class, 'store'])->name('store');
+        Route::delete('/{category}', [CategoryController::class, 'destroy'])->name('destroy');
+    });
 
     Route::prefix('ig-scheduler')->name('ig-scheduler.')->group(function () {
         Route::get('/', [IgPostController::class, 'index'])->name('index');

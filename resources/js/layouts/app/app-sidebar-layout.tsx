@@ -1,10 +1,12 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    BookOpen,
     CalendarRange,
     FolderKanban,
     LayoutGrid,
     LogOut,
     Menu,
+    Newspaper,
     Plus,
     Search,
     Settings,
@@ -39,6 +41,8 @@ import { useFlashToast } from '@/hooks/use-flash-toast';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { dashboard, logout } from '@/routes';
+import { index as postsIndex } from '@/routes/dashboard/posts';
+import { api as apiDocs } from '@/routes/doc';
 import { index as igSchedulerIndex } from '@/routes/ig-scheduler';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as projectsIndex } from '@/routes/projects';
@@ -50,6 +54,11 @@ const mainNavItems: NavItem[] = [
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Blog & Berita',
+        href: postsIndex(),
+        icon: Newspaper,
     },
     {
         title: 'IG Scheduler',
@@ -66,6 +75,11 @@ const mainNavItems: NavItem[] = [
         href: teamIndex(),
         icon: Users,
     },
+    {
+        title: 'API Docs',
+        href: apiDocs(),
+        icon: BookOpen,
+    },
 ];
 
 export default function AppSidebarLayout({
@@ -75,9 +89,17 @@ export default function AppSidebarLayout({
     useFlashToast();
 
     const { auth, branding } = usePage().props;
-    const { isCurrentUrl } = useCurrentUrl();
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const getInitials = useInitials();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+    const isNavItemActive = (item: NavItem) => {
+        if (item.title === 'Dashboard') {
+            return isCurrentUrl(item.href);
+        }
+
+        return isCurrentOrParentUrl(item.href);
+    };
 
     useEffect(() => {
         if (!branding?.favicon_url) {
@@ -130,14 +152,18 @@ export default function AppSidebarLayout({
                         aria-label="Primary navigation"
                     >
                         {mainNavItems.map((item) => {
-                            const active = isCurrentUrl(item.href);
+                            const active = isNavItemActive(item);
 
                             return (
                                 <Tooltip key={item.title}>
                                     <TooltipTrigger asChild>
                                         <Link
                                             href={item.href}
-                                            prefetch={['hover', 'mount']}
+                                            prefetch={
+                                                auth.user
+                                                    ? ['hover', 'mount']
+                                                    : false
+                                            }
                                             cacheFor="120s"
                                             aria-label={item.title}
                                             aria-current={
@@ -279,9 +305,8 @@ export default function AppSidebarLayout({
                                         aria-label="Mobile navigation"
                                     >
                                         {mainNavItems.map((item) => {
-                                            const active = isCurrentUrl(
-                                                item.href,
-                                            );
+                                            const active =
+                                                isNavItemActive(item);
 
                                             return (
                                                 <Link

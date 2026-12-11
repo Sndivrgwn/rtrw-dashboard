@@ -1,6 +1,6 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../wayfinder'
 /**
- * @see routes/api.php:20
+ * @see routes/api.php:35
  * @route '/api/v1/cron/ig-reminders'
  */
 export const igReminders = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -14,7 +14,7 @@ igReminders.definition = {
 } satisfies RouteDefinition<["get","head"]>
 
 /**
- * @see routes/api.php:20
+ * @see routes/api.php:35
  * @route '/api/v1/cron/ig-reminders'
  */
 igReminders.url = (options?: RouteQueryOptions) => {
@@ -22,7 +22,7 @@ igReminders.url = (options?: RouteQueryOptions) => {
 }
 
 /**
- * @see routes/api.php:20
+ * @see routes/api.php:35
  * @route '/api/v1/cron/ig-reminders'
  */
 igReminders.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -30,7 +30,7 @@ igReminders.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     method: 'get',
 })
 /**
- * @see routes/api.php:20
+ * @see routes/api.php:35
  * @route '/api/v1/cron/ig-reminders'
  */
 igReminders.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -39,7 +39,7 @@ igReminders.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 })
 
     /**
- * @see routes/api.php:20
+ * @see routes/api.php:35
  * @route '/api/v1/cron/ig-reminders'
  */
     const igRemindersForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -48,7 +48,7 @@ igReminders.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     })
 
             /**
- * @see routes/api.php:20
+ * @see routes/api.php:35
  * @route '/api/v1/cron/ig-reminders'
  */
         igRemindersForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -56,7 +56,7 @@ igReminders.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
             method: 'get',
         })
             /**
- * @see routes/api.php:20
+ * @see routes/api.php:35
  * @route '/api/v1/cron/ig-reminders'
  */
         igRemindersForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

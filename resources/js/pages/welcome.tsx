@@ -9,6 +9,7 @@ import AppLogo from '@/components/app-logo';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { dashboard, login } from '@/routes';
+import { index as blogIndex } from '@/routes/blog';
 
 const highlights = [
     {
@@ -42,7 +43,15 @@ export default function Welcome() {
                 <header className="border-b border-border bg-card">
                     <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
                         <AppLogo />
-                        <div>
+                        <div className="flex items-center gap-2.5">
+                            <Button
+                                asChild
+                                variant="ghost"
+                                size="sm"
+                                className="rounded-lg text-muted-foreground hover:text-foreground"
+                            >
+                                <Link href={blogIndex()}>Blog &amp; Berita</Link>
+                            </Button>
                             {auth.user ? (
                                 <Button
                                     asChild

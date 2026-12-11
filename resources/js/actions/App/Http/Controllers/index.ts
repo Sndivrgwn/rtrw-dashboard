@@ -1,5 +1,9 @@
 import Api from './Api'
+import BlogController from './BlogController'
+import ApiDocsController from './ApiDocsController'
 import DashboardController from './DashboardController'
+import PostController from './PostController'
+import CategoryController from './CategoryController'
 import IgPostController from './IgPostController'
 import IgPostMediaController from './IgPostMediaController'
 import ProjectController from './ProjectController'
@@ -9,7 +13,11 @@ import StudioSettingController from './StudioSettingController'
 import Settings from './Settings'
 const Controllers = {
     Api: Object.assign(Api, Api),
+BlogController: Object.assign(BlogController, BlogController),
+ApiDocsController: Object.assign(ApiDocsController, ApiDocsController),
 DashboardController: Object.assign(DashboardController, DashboardController),
+PostController: Object.assign(PostController, PostController),
+CategoryController: Object.assign(CategoryController, CategoryController),
 IgPostController: Object.assign(IgPostController, IgPostController),
 IgPostMediaController: Object.assign(IgPostMediaController, IgPostMediaController),
 ProjectController: Object.assign(ProjectController, ProjectController),

@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
     ArrowUpRight,
+    BookOpen,
     Calendar,
     CalendarClock,
     FolderKanban,
@@ -19,6 +20,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useInitials } from '@/hooks/use-initials';
 import { dashboard } from '@/routes';
+import { api as apiDocs } from '@/routes/doc';
 import { index as igSchedulerIndex } from '@/routes/ig-scheduler';
 import { index as projectsIndex } from '@/routes/projects';
 import {
@@ -96,7 +98,18 @@ export default function Dashboard({
                             operasional &amp; konten RTRw Studio minggu ini.
                         </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="h-9 rounded-lg border-border bg-card text-foreground shadow-xs"
+                        >
+                            <Link href={apiDocs()}>
+                                <BookOpen className="size-4" />
+                                API Docs
+                            </Link>
+                        </Button>
                         <Button
                             asChild
                             variant="outline"
